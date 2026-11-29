@@ -161,6 +161,14 @@ async function handleActivate(req, res){
     LC.noteKeyFail(knorm);
     return C.json(res, 200, {ok: false, reason: 'KEY_DA_THU_HOI'});
   }
+  /* A23 (28/11/2026) — IP/mã bị admin THU HỒI (blockedIps, do tính năng Đổi IP hosting):
+     chặn VĨNH VIỄN cả activate lẫn heartbeat, KHÔNG phụ thuộc cửa sổ 30 ngày nên
+     server cũ không thể đoạt bind ngược sau khi admin đổi IP cho khách.
+     So CHUỖI NGUYÊN BẢN (không normalize) — khớp cả hai thế hệ plugin. Đặt TRƯỚC
+     DOI_MAY_HET_LUOT: bị thu hồi phải trả đúng lý do bị thu hồi. */
+  if(lic0 && Array.isArray(lic0.blockedIps) && lic0.blockedIps.some(b => b && b.ip === hwid)){
+    return C.json(res, 200, {ok: false, reason: 'KEY_GAN_MAY_KHAC', detail: 'IP hosting này đã bị admin thu hồi — key chỉ dùng trên IP mới'});
+  }
   let expiry0 = lic0 ? licExpiry(lic0) : LC.LIFETIME;
   if(!expiry0) expiry0 = LC.LIFETIME;   /* license không ghi hạn (key vĩnh viễn v2) */
   const lifetime0 = isMaster || expiry0 === LC.LIFETIME;
@@ -286,6 +294,11 @@ async function handleHeartbeat(req, res){
   /* 3) máy: vé phải khớp hwid gửi kèm + khớp server đã bind */
   if(hwid && s.f && hwid !== s.f) return C.json(res, 200, {ok: false, reason: 'KEY_GAN_MAY_KHAC'});
   if(boundServerId && s.f && boundServerId !== s.f) return C.json(res, 200, {ok: false, reason: 'KEY_GAN_MAY_KHAC'});
+  /* A23 (28/11/2026) — heartbeat trên IP/mã bị admin thu hồi (blockedIps): từ chối luôn.
+     Vé cũ của server cũ vô hiệu ngay lập tức sau khi admin đổi IP cho khách. */
+  if(lic && hwid && Array.isArray(lic.blockedIps) && lic.blockedIps.some(b => b && b.ip === hwid)){
+    return C.json(res, 200, {ok: false, reason: 'KEY_GAN_MAY_KHAC'});
+  }
 
   /* 4) v3.0.1 — TELEMETRY ÂM THẦM: chỉ GHI kho khi có dấu vết bất thường
      (bên v1 INSERT mỗi nhịp — bản v2 tiết kiệm quota: thường-giờ không ghi) */
