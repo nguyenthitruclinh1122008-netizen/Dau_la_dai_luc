@@ -9,10 +9,6 @@
       "destination": "/api/licenses?via=heartbeat"
     },
     {
-      "source": "/api/vip-use",
-      "destination": "/api/vip?via=use"
-    },
-    {
       "source": "/api/verify-key",
       "destination": "/api/licenses?via=verifykey"
     },
