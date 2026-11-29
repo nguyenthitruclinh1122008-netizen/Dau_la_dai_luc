@@ -96,6 +96,13 @@ async function handleLookup(req, res){
   }
   const act = body.act || C.qOf(req).act || '';
   if(act !== 'lookup') return C.fail(res, 400, 'Hành động không hợp lệ.');
+  /* A24 (28/11/2026) — RATE-LIMIT CHỐNG DÒ KEY: 12 lần tra cứu/phút/IP (limiter RAM
+     theo từng instance serverless — best-effort nhưng chặn hiệu quả script dò tuần tự;
+     lần thứ 13 trong 1 phút → HTTP 429 + thông báo tiếng Việt). Đường plugin
+     (activate/heartbeat/verify-key) KHÔNG đụng limiter này — hợp đồng giữ nguyên. */
+  if(!C.rateHit('lookup:' + C.ipOf(req), 12, 60 * 1000)){
+    return C.json(res, 429, {ok:false, found:false, msg:'Bạn tra cứu quá nhiều lần — chờ 1 phút rồi thử lại (giới hạn chống dò key tự động).'});
+  }
   const key = String(body.key || '').trim().toUpperCase().replace(/\s+/g, '');
   /* LỆNH 24/11/2026: tra cứu phải nhận CẢ tiền tố cũ lẫn mới —
      · VIP: DL-... (không đổi)
@@ -104,16 +111,19 @@ async function handleLookup(req, res){
      · FREE cũ nhất (web chính v1): FREE-XXXX-XXXX-XXXX — regex chấp nhận; key premium
        của web chính dạng DL-XXXX-XXXX-XXXX-XXXX cũng chấp nhận (tra bằng băm). */
   if(!/^(DL|DF|FREE)-[A-Z0-9][A-Z0-9.-]{5,48}$/.test(key)){
-    return C.json(res, 200, {ok:false, found:false, msg:'Định dạng key không hợp lệ — VIP bắt đầu bằng DL- (VD: DL-VIP-9F2K-8817), bản FREE bắt đầu bằng DF- (VD: DF-A1B2-C3D9) hoặc FREE- (key cũ web chính).'});
+    /* A24 (28/11/2026): thông báo TRUNG TÍNH — không lộ tiền tố/format key cho kẻ dò */
+    return C.json(res, 200, {ok:false, found:false, msg:'Định dạng key không hợp lệ — kiểm tra lại key: nhập ĐẦY ĐỦ từng ký tự, kể cả gạch ngang.'});
   }
   const st = await C.getState();
   const lic = findLicRows(st, key)[0];
   if(!lic){
     if(key.startsWith('FREE-')){
+      /* A24: bỏ nhắc tiền tố là gì — chỉ giữ hướng dẫn sang web chính */
       return C.json(res, 200, {ok:true, found:false, otherSystem:true,
-        msg:'Key "FREE-" là key cũ của WEB CHÍNH (hệ thống v1) — không nằm trong dữ liệu web v2 này. Key cũ vẫn còn hiệu lực như trước, không bị ảnh hưởng. Để tra trạng thái chính xác, tra cứu tại web chính: dau-la-dai-luc-livid.vercel.app/kiem-tra.'});
+        msg:'Key này thuộc hệ thống web chính cũ — không nằm trong dữ liệu web v2 này. Key cũ vẫn còn hiệu lực như trước, không bị ảnh hưởng. Để tra trạng thái chính xác, tra cứu tại web chính: dau-la-dai-luc-livid.vercel.app/kiem-tra.'});
     }
-    return C.json(res, 200, {ok:true, found:false, msg:'Không tìm thấy key này trong hệ thống (kiểm tra lại chính tả — VIP dạng DL-VIP-9F2K-8817, FREE dạng DF-A1B2-C3D9).'});
+    /* A24: thông báo không tìm thấy — trung tính, không gợi ý format */
+    return C.json(res, 200, {ok:true, found:false, msg:'Không tìm thấy key này trong hệ thống (kiểm tra lại chính tả và nhập đúng từng ký tự).'});
   }
   const valid = !licRevoked(lic) && (!lic.expires || new Date(lic.expires + 'T23:59:59+07:00').getTime() >= Date.now());
   const daysLeft = lic.expires ? Math.ceil((new Date(lic.expires + 'T23:59:59+07:00').getTime() - Date.now()) / 86400000) : null;

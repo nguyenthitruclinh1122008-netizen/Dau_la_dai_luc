@@ -392,9 +392,9 @@ module.exports = async (req, res) => {
           /* 24/11/2026: nhật ký đổi cấp (nâng Free -> VIP bởi admin) */
           O.logLevel(st, {by: me.username, act: 'upgrade (admin)', who: user.username, from: fromLv, to: 'vip', keys: [lic.key], reason: C.cleanStr(body.reason, 120) || 'Admin nâng cấp trực tiếp'});
           O.notify(st, user.id, 'license', 'Bạn được cấp license ' + label + ' từ quản trị viên', 'Key của bạn (ẩn một phần: ' + lic.key.split('-').slice(0, 3).join('-') + '-****-' + lic.key.split('-').pop() + ') đã gán vào tài khoản ' + user.username + '. Lý do: ' + (C.cleanStr(body.reason, 100) || 'hỗ trợ/khuyến mãi từ admin') + '. Vào "Tra cứu key" nhập key để xem chi tiết.');
-          return {out: {ok:true, msg:'⬆ Đã NÂNG CẤP ' + user.username + ' lên ' + label + ' — key: ' + lic.key + (lic.expires ? ' (hết hạn ' + lic.expires + ')' : ' (không bao giờ hết hạn)')}};
+          return {out: {ok:true, key: lic.key, msg:'⬆ Đã NÂNG CẤP ' + user.username + ' lên ' + label + ' — key: ' + lic.key + (lic.expires ? ' (hết hạn ' + lic.expires + ')' : ' (không bao giờ hết hạn)')}};
         }
-        return {out: {ok:true, msg:'🔑 Đã tạo key ' + label + ' RỜI (chưa gán ai): ' + lic.key + ' — giao cho người dùng sau, hoặc gán tại ô "Gán key cho tài khoản".'}};
+        return {out: {ok:true, key: lic.key, msg:'🔑 Đã tạo key ' + label + ' RỜI (chưa gán ai): ' + lic.key + ' — giao cho người dùng sau, hoặc gán tại ô "Gán key cho tài khoản".'}};
       }
       /* 24/11/2026 — A22 HẠ CẤP VIP -> FREE thủ công: thu hồi license VIP (giữ bản ghi, không xóa dữ liệu),
          cấp key bản FREE nếu chưa có, ghi nhật ký đầy đủ + thông báo khách */

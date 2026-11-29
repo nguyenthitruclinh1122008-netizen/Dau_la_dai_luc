@@ -449,10 +449,16 @@ function adminTicketValid(uidv, ticket){
 /* rate limit nhẹ theo instance */
 const RATE = {};
 function rateHit(key, limit, windowMs){
+  /* A24 (28/11/2026) — FIX GỐC: bản cũ `(RATE[key] = RATE[key] || []).filter(...)` chỉ
+     bảo đảm key tồn tại, còn .filter() trả MẢNG SAO rồi push vào bản sao và VỨT ĐI —
+     mảng thật (RATE[key]) luôn rỗng → mọi rate-limit (cổng quản trị 6/10 phút, upload
+     jar 80/giờ, tra cứu 12/phút…) thực chất KHÔNG BAO GIỜ chặn. Sửa: lọc vào `kept`,
+     gán ngược RATE[key] — mọi giới hạn từ giờ hoạt động thật. */
   const now = nowMs();
-  const arr = (RATE[key] = RATE[key] || []).filter(t => now - t < (windowMs || 10*60*1000));
-  if(arr.length >= limit){ RATE[key] = arr; return false; }
-  arr.push(now);
+  const kept = (RATE[key] || []).filter(t => now - t < (windowMs || 10*60*1000));
+  if(kept.length >= limit){ RATE[key] = kept; return false; }
+  kept.push(now);
+  RATE[key] = kept;
   return true;
 }
 

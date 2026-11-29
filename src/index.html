@@ -2783,7 +2783,7 @@ ROUTES['#/home'] = { title:'Trang chủ', html(){
   return `
   <section class="hero">
     <h1>⚔ WEB BÁN PLUGIN MINECRAFT — ĐẤU LA ĐẠI LỤC</h1>
-    <p>Plugin võ hồn cho Paper/Spigot 1.21.1: Hạo Thiên Chùy, Lam Điện Bá Vương Long, Cửu Tâm Hải Đường, Huyền Vũ, U Minh Linh Miêu — kèm resource pack 2D/3D riêng. <b>Bán với 2 gói: THƯỜNG (miễn phí — key DF tặng ngay) và VIP (bản quyền theo thời hạn — key DL cấp tự động sau khi thanh toán được server xác nhận).</b></p>
+    <p>Plugin võ hồn cho Paper/Spigot 1.21.1: Hạo Thiên Chùy, Lam Điện Bá Vương Long, Cửu Tâm Hải Đường, Huyền Vũ, U Minh Linh Miêu — kèm resource pack 2D/3D riêng. <b>Bán với 2 gói: THƯỜNG (miễn phí — tặng key bản thường ngay) và VIP (bản quyền theo thời hạn — key cấp tự động sau khi thanh toán được server xác nhận).</b></p>
     <div class="pill-row" style="margin-top:12px">
       <span class="badge b-ok">Paper 1.21.1 — test thật</span>
       <span class="badge b-info">Bản mới nhất: 3.16.9 BETA10</span>
@@ -2805,7 +2805,7 @@ ROUTES['#/home'] = { title:'Trang chủ', html(){
     <p style="margin-top:10px"><a class="btn btn-t" href="#/shop">→ Toàn bộ cửa hàng (${(S.plugins||[]).filter(p=>p.published).length} sản phẩm)</a></p>
   </div>
   <div class="card"><h3>💎 Gói VIP — chọn thời hạn bản quyền (mỗi mốc có giá + ưu đãi riêng)</h3>
-    <div class="subtitle" style="margin-bottom:10px">Mỗi mốc có giá và ưu đãi riêng — license key DL-VIP tự sinh với đúng thời hạn bạn chọn ngay khi server xác nhận thanh toán (mốc Vĩnh viễn không bao giờ hết hạn).</div>
+    <div class="subtitle" style="margin-bottom:10px">Mỗi mốc có giá và ưu đãi riêng — license key tự sinh với đúng thời hạn bạn chọn ngay khi server xác nhận thanh toán (mốc Vĩnh viễn không bao giờ hết hạn).</div>
     <div class="grid4">
     ${tiers.map(t=>`<div class="pkg ${t.best?'best':''}">
       <h3 style="color:var(--tx)">${tierLabel(t)} ${t.best?'<span class="badge b-ok">Phổ biến nhất</span>':''}${(t.sale||0)>0?` <span class="badge b-err">Giảm ${t.sale}%</span>`:''}</h3>
@@ -2962,7 +2962,7 @@ ROUTES['#/u/profile'] = { title:'Hồ sơ cá nhân', user:true, html(){
         <tr><td>Email</td><td>${esc(u.email || '—')}</td></tr>
         <tr><td>Ảnh đại diện</td><td>${String(u.avatar||'').startsWith('http') ? `<img src="${esc(u.avatar)}" alt="avatar" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:1px solid var(--line)">` : `<span style="font-size:1.6rem">${esc(u.avatar || '👤')}</span> <span class="muted" style="font-size:.75rem">(mặc định)</span>`}</td></tr>
         <tr><td>Loại tài khoản</td><td>${u.role==='admin'?'Quản trị viên':'Thành viên'}</td></tr>
-        <tr><td>Cấp độ tải file</td><td>${myLevel()==='vip' ? '<span class="badge b-ok">💎 VIP</span> — 1 mục: Plugin bản VIP' : '<span class="badge b-info">🆓 FREE</span> — 1 mục: Plugin bản FREE (key DF)'}</td></tr>
+        <tr><td>Cấp độ tải file</td><td>${myLevel()==='vip' ? '<span class="badge b-ok">💎 VIP</span> — 1 mục: Plugin bản VIP' : '<span class="badge b-info">🆓 FREE</span> — 1 mục: Plugin bản FREE'}</td></tr>
         <tr><td>Ngày tham gia</td><td>${fmtDate(u.createdAt)}</td></tr>
         <tr><td>Điểm thưởng</td><td><b class="stat-ok">${(u.points||0).toLocaleString('vi-VN')}</b></td></tr>
         <tr><td>Số dư ví</td><td><b>${fmtVND(u.balance)}</b> <a class="btn btn-sm btn-p" style="margin-left:8px" href="#/u/wallet">+ Nạp tiền</a></td></tr>
@@ -3152,7 +3152,7 @@ ROUTES['#/u/downloads'] = { title:'Tải file', user:true, html(){
 `;}};
 /* tải file theo license: yêu cầu NHẬP key đầy đủ — key không nằm trong link/DOM */
 ACTIONS['dl-lic'] = (d) => {
-  const hint = d.f === 'vip' ? 'Nhập KEY VIP đầy đủ (VIP dạng DL-VIP-9F2K-8817)' : 'Nhập KEY bản FREE đầy đủ (DF-A1B2-C3D9 — key định dạng cũ DF-…/FREE-… vẫn dùng được)';
+  const hint = d.f === 'vip' ? 'Nhập KEY bản VIP đầy đủ của bạn' : 'Nhập KEY bản FREE đầy đủ của bạn';
   const k = (prompt(hint + ' — máy chủ kiểm tra quyền + hạn từng lần tải.') || '').trim().toUpperCase();
   if(!k) return;
   location.href = '/api/download?lic=' + encodeURIComponent(k) + '&f=' + d.f;
@@ -3333,10 +3333,10 @@ ROUTES['#/u/license-check'] = { title:'Tra cứu key', html(){
   const mine = (S.myLicenses||[]);
   return `
   <h1 class="pagetitle">🔍 Tra cứu license key<span class="tagchip">máy chủ tra cứu, không cần đăng nhập</span></h1>
-  <div class="subtitle">Key không được hiển thị đầy đủ trên các trang (chống lộ/chia sẻ). Nhập key đầy đủ của bạn vào ô dưới để xem trạng thái: còn hạn / hết hạn / bị khóa (thu hồi) / vĩnh viễn, mốc thời hạn và số server đang dùng. Máy chủ nhận CẢ các tiền tố: <b>DL-</b> (VIP), <b>DF-</b> (FREE mới DF-XXXX-XXXX lẫn định dạng cũ), <b>FREE-</b> (key cũ nhất của web chính).</div>
+  <div class="subtitle">Key không được hiển thị đầy đủ trên các trang (chống lộ/chia sẻ). Nhập key đầy đủ của bạn vào ô dưới để xem trạng thái: còn hạn / hết hạn / bị khóa (thu hồi) / vĩnh viễn, mốc thời hạn và số server đang dùng. Nhập ĐẦY ĐỦ từng ký tự, kể cả gạch ngang — máy chủ tự nhận dạng mọi loại key đang lưu hành, bạn không cần nhớ loại key.</div>
   <div class="card"><h3>Nhập key cần tra cứu</h3>
     <form data-form="u8-check" class="form-inline">
-      <div class="form-row" style="flex:2"><input name="key" placeholder="VIP: DL-VIP-9F2K-8817 · FREE mới: DF-A1B2-C3D9 · FREE cũ: DF-FREE-0001" required style="letter-spacing:1px"></div>
+      <div class="form-row" style="flex:2"><input name="key" placeholder="Nhập key đầy đủ của bạn" required style="letter-spacing:1px"></div>
       <button class="btn btn-p">🔍 Tra cứu</button>
     </form>
     <div id="licresult"></div>
@@ -3466,7 +3466,7 @@ ROUTES['#/shop'] = { title:'Cửa hàng Plugin', html(){
   const hasLic = current() && (S.myLicenses||[]).some(licValid);
   return `
   <h1 class="pagetitle">🛒 Cửa hàng Plugin<span class="tagchip">2 gói: THƯỜNG (0đ) &amp; VIP theo thời hạn</span></h1>
-  <div class="subtitle">Chọn 1 trong 2 gói bên dưới — gói THƯỜNG nhận key DF ngay, gói VIP thanh toán QR/thẻ cào/ví rồi hệ thống TỰ ĐỘNG cấp license key DL-VIP (không cần admin duyệt).</div>
+  <div class="subtitle">Chọn 1 trong 2 gói bên dưới — gói THƯỜNG nhận key bản FREE ngay, gói VIP thanh toán QR/thẻ cào/ví rồi hệ thống TỰ ĐỘNG cấp license key bản quyền (không cần admin duyệt).</div>
   <div class="grid2" style="margin-bottom:16px">
     <div class="pkg" style="border-color:var(--teal)">
       <h3 style="color:var(--tx);margin-top:0">🆓 Gói THƯỜNG (Free) — 0đ</h3>
@@ -3479,7 +3479,7 @@ ROUTES['#/shop'] = { title:'Cửa hàng Plugin', html(){
         <li>1 server · nâng cấp VIP bất cứ lúc nào</li>
       </ul>
       ${current()
-        ? `<button class="btn btn-t" style="width:100%;margin-top:10px" data-act="claim-free">🎁 NHẬN MIỄN PHÍ — cấp key DF ngay</button>`
+        ? `<button class="btn btn-t" style="width:100%;margin-top:10px" data-act="claim-free">🎁 NHẬN MIỄN PHÍ — cấp key bản FREE ngay</button>`
         : `<a class="btn btn-t" style="width:100%;margin-top:10px;text-align:center;display:block" href="#/login?next=%23%2Fshop">🔑 Đăng nhập để nhận miễn phí</a>`}
       <p class="muted" style="margin-top:8px;font-size:.78rem">Cần đăng nhập · không cần admin duyệt · mỗi tài khoản nhận 1 key duy nhất.</p>
     </div>
@@ -3567,7 +3567,7 @@ ACTIONS['buy-tier'] = (d) => {
   toast('🎫 Đã chọn mốc ' + tierLabel(t) + ' — chọn phương thức thanh toán.');
   location.hash = '#/checkout'; render();
 };
-/* LỆNH ƯU TIÊN 1 — nút "NHẬN MIỄN PHÍ" gói THƯỜNG: server cấp NGAY key DF + đơn 0đ lưu lịch sử */
+/* LỆNH ƯU TIÊN 1 — nút "NHẬN MIỄN PHÍ" gói THƯỜNG: server cấp NGAY key bản FREE + đơn 0đ lưu lịch sử */
 ACTIONS['claim-free'] = async () => {
   const r = await API('orders', {act:'claim-free'});
   if(!r.ok){ toast(r.msg, true); return; }
@@ -4581,7 +4581,7 @@ ROUTES['#/a/grant-vip'] = { title:'Nâng cấp VIP', admin:true, html(){
 }};
 FORMS['a20-grant'] = async (d) => {
   const r = await API('admin', {act:'grant-vip', who: d.who.trim(), tierId: d.tierId, reason: (d.reason||'').trim()});
-  A20_RESULT = r.ok ? {msg: r.msg, key: (r.msg.match(/DL-VIP-[A-Z0-9]{4}-\d{4}/) || [''])[0]} : {msg: r.msg, key: ''};
+  A20_RESULT = r.ok ? {msg: r.msg, key: r.key || ''} : {msg: r.msg, key: ''};
   toast(r.msg, !r.ok);
   await fetchState(true); render();
 };
@@ -4631,7 +4631,7 @@ ROUTES['#/a/mint-key'] = { title:'Tạo key thủ công', admin:true, html(){
 }};
 FORMS['a21-mint'] = async (d) => {
   const r = await API('admin', {act:'mint-key', tierId: d.tierId, who: (d.who||'').trim()});
-  A21_RESULT = r.ok ? {msg: r.msg, key: (r.msg.match(/DL-VIP-[A-Z0-9]{4}-\d{4}/) || [''])[0]} : {msg: r.msg, key: ''};
+  A21_RESULT = r.ok ? {msg: r.msg, key: r.key || ''} : {msg: r.msg, key: ''};
   toast(r.msg, !r.ok);
   await fetchState(true); render();
 };
