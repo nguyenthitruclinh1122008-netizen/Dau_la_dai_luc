@@ -2650,7 +2650,7 @@ function buildNav(){
     ]));
     if(adminOK()){
       d.push(gsec('👥 Người dùng', [['#/a/users', '👤 Người dùng'], ['#/a/credit', '💰 Cấp tiền'], ['#/a/referrals', '🤝 Giới thiệu']]));
-      d.push(gsec('🔑 Key bản quyền', [['#/a/pricing', '🪜 Mốc gói & giá'], ['#/a/jar', '📤 Tải lên bản cập nhật'], ['#/a/grant-vip', '⬆⬇ Nâng/hạ cấp VIP'], ['#/a/mint-key', '🔑 Tạo key'], ['#/a/plugins', '📦 Sản phẩm']]));
+      d.push(gsec('🔑 Key bản quyền', [['#/a/pricing', '🪜 Mốc gói & giá'], ['#/a/jar', '📤 Tải lên bản cập nhật'], ['#/a/grant-vip', '⬆⬇ Nâng/hạ cấp VIP'], ['#/a/mint-key', '🔑 Tạo key'], ['#/a/key-ip', '🌐 Đổi IP hosting'], ['#/a/plugins', '📦 Sản phẩm']]));
       d.push(gsec('💰 Tài chính', [['#/a/orders', '🧾 Đơn hàng'], ['#/a/deposits', '💳 Duyệt nạp tiền'], ['#/a/coupons', '🏷 Mã giảm giá'], ['#/a/topup-rates', '📉 Chiết khấu'], ['#/a/bank', '🏦 Ngân hàng'], ['#/a/stats', '📊 Thống kê']]));
       d.push(gsec('📣 Nội dung', [['#/a/broadcast', '📢 Gửi thông báo'], ['#/a/changelog', '📜 Quản lý cập nhật'], ['#/a/reviews', '⭐ Đánh giá'], ['#/a/tickets', '🎫 Phiếu hỗ trợ']]));
       d.push(gsec('⚙ Hệ thống', [['#/a/dashboard', '📈 Tổng quan'], ['#/a/serverstats', '🖥 Máy chủ'], ['#/a/backup', '💾 Sao lưu'], ['#/a/export', '📤 Xuất dữ liệu']]));
@@ -2783,7 +2783,7 @@ ROUTES['#/home'] = { title:'Trang chủ', html(){
   return `
   <section class="hero">
     <h1>⚔ WEB BÁN PLUGIN MINECRAFT — ĐẤU LA ĐẠI LỤC</h1>
-    <p>Plugin võ hồn cho Paper/Spigot 1.21.1: Hạo Thiên Chùy, Lam Điện Bá Vương Long, Cửu Tâm Hải Đường, Huyền Vũ, U Minh Linh Miêu — kèm resource pack 2D/3D riêng. <b>Bán với 2 gói: THƯỜNG (miễn phí — key DF tặng ngay) và VIP (bản quyền theo thời hạn — key DL cấp tự động sau khi thanh toán được server xác nhận).</b></p>
+    <p>Plugin võ hồn cho Paper/Spigot 1.21.1: Hạo Thiên Chùy, Lam Điện Bá Vương Long, Cửu Tâm Hải Đường, Huyền Vũ, U Minh Linh Miêu — kèm resource pack 2D/3D riêng. <b>Bán với 2 gói: THƯỜNG (miễn phí — tặng key bản thường ngay) và VIP (bản quyền theo thời hạn — key cấp tự động sau khi thanh toán được server xác nhận).</b></p>
     <div class="pill-row" style="margin-top:12px">
       <span class="badge b-ok">Paper 1.21.1 — test thật</span>
       <span class="badge b-info">Bản mới nhất: 3.16.9 BETA10</span>
@@ -2805,7 +2805,7 @@ ROUTES['#/home'] = { title:'Trang chủ', html(){
     <p style="margin-top:10px"><a class="btn btn-t" href="#/shop">→ Toàn bộ cửa hàng (${(S.plugins||[]).filter(p=>p.published).length} sản phẩm)</a></p>
   </div>
   <div class="card"><h3>💎 Gói VIP — chọn thời hạn bản quyền (mỗi mốc có giá + ưu đãi riêng)</h3>
-    <div class="subtitle" style="margin-bottom:10px">Mỗi mốc có giá và ưu đãi riêng — license key DL-VIP tự sinh với đúng thời hạn bạn chọn ngay khi server xác nhận thanh toán (mốc Vĩnh viễn không bao giờ hết hạn).</div>
+    <div class="subtitle" style="margin-bottom:10px">Mỗi mốc có giá và ưu đãi riêng — license key tự sinh với đúng thời hạn bạn chọn ngay khi server xác nhận thanh toán (mốc Vĩnh viễn không bao giờ hết hạn).</div>
     <div class="grid4">
     ${tiers.map(t=>`<div class="pkg ${t.best?'best':''}">
       <h3 style="color:var(--tx)">${tierLabel(t)} ${t.best?'<span class="badge b-ok">Phổ biến nhất</span>':''}${(t.sale||0)>0?` <span class="badge b-err">Giảm ${t.sale}%</span>`:''}</h3>
@@ -2837,7 +2837,8 @@ ROUTES['#/home'] = { title:'Trang chủ', html(){
         ['A17','Điều phối đánh giá','#/a/reviews',1],
         ['A18','Thống kê doanh thu','#/a/stats',1],
         ['A19','Tài khoản nhận tiền (QR)','#/a/bank',1],
-        ['A11','Cấp tiền trực tiếp vào ví','#/a/credit',1]
+        ['A11','Cấp tiền trực tiếp vào ví','#/a/credit',1],
+        ['A23','Đổi IP hosting cho key','#/a/key-ip',1]
       ].filter(f=>!f[3] || isAdmin())  /* 28/11: các mục quản trị (A1/A11/A14–A19) chỉ hiện khi đã đăng nhập đúng tài khoản admin — khách & thành viên thường không thấy */.map(f=>{
         const href = logged ? f[2] : ('#/login?next=' + encodeURIComponent(f[2]));
         return `<a href="${href}" style="display:block;border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:8px 10px;text-decoration:none"><b style="color:#f0b642">${f[1]}</b>${f[3]?' <span class="badge b-warn">quản trị</span>':''}</a>`;
@@ -2961,7 +2962,7 @@ ROUTES['#/u/profile'] = { title:'Hồ sơ cá nhân', user:true, html(){
         <tr><td>Email</td><td>${esc(u.email || '—')}</td></tr>
         <tr><td>Ảnh đại diện</td><td>${String(u.avatar||'').startsWith('http') ? `<img src="${esc(u.avatar)}" alt="avatar" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:1px solid var(--line)">` : `<span style="font-size:1.6rem">${esc(u.avatar || '👤')}</span> <span class="muted" style="font-size:.75rem">(mặc định)</span>`}</td></tr>
         <tr><td>Loại tài khoản</td><td>${u.role==='admin'?'Quản trị viên':'Thành viên'}</td></tr>
-        <tr><td>Cấp độ tải file</td><td>${myLevel()==='vip' ? '<span class="badge b-ok">💎 VIP</span> — 1 mục: Plugin bản VIP' : '<span class="badge b-info">🆓 FREE</span> — 1 mục: Plugin bản FREE (key DF)'}</td></tr>
+        <tr><td>Cấp độ tải file</td><td>${myLevel()==='vip' ? '<span class="badge b-ok">💎 VIP</span> — 1 mục: Plugin bản VIP' : '<span class="badge b-info">🆓 FREE</span> — 1 mục: Plugin bản FREE'}</td></tr>
         <tr><td>Ngày tham gia</td><td>${fmtDate(u.createdAt)}</td></tr>
         <tr><td>Điểm thưởng</td><td><b class="stat-ok">${(u.points||0).toLocaleString('vi-VN')}</b></td></tr>
         <tr><td>Số dư ví</td><td><b>${fmtVND(u.balance)}</b> <a class="btn btn-sm btn-p" style="margin-left:8px" href="#/u/wallet">+ Nạp tiền</a></td></tr>
@@ -3151,7 +3152,7 @@ ROUTES['#/u/downloads'] = { title:'Tải file', user:true, html(){
 `;}};
 /* tải file theo license: yêu cầu NHẬP key đầy đủ — key không nằm trong link/DOM */
 ACTIONS['dl-lic'] = (d) => {
-  const hint = d.f === 'vip' ? 'Nhập KEY VIP đầy đủ (VIP dạng DL-VIP-9F2K-8817)' : 'Nhập KEY bản FREE đầy đủ (DF-A1B2-C3D9 — key định dạng cũ DF-…/FREE-… vẫn dùng được)';
+  const hint = d.f === 'vip' ? 'Nhập KEY bản VIP đầy đủ của bạn' : 'Nhập KEY bản FREE đầy đủ của bạn';
   const k = (prompt(hint + ' — máy chủ kiểm tra quyền + hạn từng lần tải.') || '').trim().toUpperCase();
   if(!k) return;
   location.href = '/api/download?lic=' + encodeURIComponent(k) + '&f=' + d.f;
@@ -3332,10 +3333,10 @@ ROUTES['#/u/license-check'] = { title:'Tra cứu key', html(){
   const mine = (S.myLicenses||[]);
   return `
   <h1 class="pagetitle">🔍 Tra cứu license key<span class="tagchip">máy chủ tra cứu, không cần đăng nhập</span></h1>
-  <div class="subtitle">Key không được hiển thị đầy đủ trên các trang (chống lộ/chia sẻ). Nhập key đầy đủ của bạn vào ô dưới để xem trạng thái: còn hạn / hết hạn / bị khóa (thu hồi) / vĩnh viễn, mốc thời hạn và số server đang dùng. Máy chủ nhận CẢ các tiền tố: <b>DL-</b> (VIP), <b>DF-</b> (FREE mới DF-XXXX-XXXX lẫn định dạng cũ), <b>FREE-</b> (key cũ nhất của web chính).</div>
+  <div class="subtitle">Key không được hiển thị đầy đủ trên các trang (chống lộ/chia sẻ). Nhập key đầy đủ của bạn vào ô dưới để xem trạng thái: còn hạn / hết hạn / bị khóa (thu hồi) / vĩnh viễn, mốc thời hạn và số server đang dùng. Nhập ĐẦY ĐỦ từng ký tự, kể cả gạch ngang — máy chủ tự nhận dạng mọi loại key đang lưu hành, bạn không cần nhớ loại key.</div>
   <div class="card"><h3>Nhập key cần tra cứu</h3>
     <form data-form="u8-check" class="form-inline">
-      <div class="form-row" style="flex:2"><input name="key" placeholder="VIP: DL-VIP-9F2K-8817 · FREE mới: DF-A1B2-C3D9 · FREE cũ: DF-FREE-0001" required style="letter-spacing:1px"></div>
+      <div class="form-row" style="flex:2"><input name="key" placeholder="Nhập key đầy đủ của bạn" required style="letter-spacing:1px"></div>
       <button class="btn btn-p">🔍 Tra cứu</button>
     </form>
     <div id="licresult"></div>
@@ -3465,7 +3466,7 @@ ROUTES['#/shop'] = { title:'Cửa hàng Plugin', html(){
   const hasLic = current() && (S.myLicenses||[]).some(licValid);
   return `
   <h1 class="pagetitle">🛒 Cửa hàng Plugin<span class="tagchip">2 gói: THƯỜNG (0đ) &amp; VIP theo thời hạn</span></h1>
-  <div class="subtitle">Chọn 1 trong 2 gói bên dưới — gói THƯỜNG nhận key DF ngay, gói VIP thanh toán QR/thẻ cào/ví rồi hệ thống TỰ ĐỘNG cấp license key DL-VIP (không cần admin duyệt).</div>
+  <div class="subtitle">Chọn 1 trong 2 gói bên dưới — gói THƯỜNG nhận key bản FREE ngay, gói VIP thanh toán QR/thẻ cào/ví rồi hệ thống TỰ ĐỘNG cấp license key bản quyền (không cần admin duyệt).</div>
   <div class="grid2" style="margin-bottom:16px">
     <div class="pkg" style="border-color:var(--teal)">
       <h3 style="color:var(--tx);margin-top:0">🆓 Gói THƯỜNG (Free) — 0đ</h3>
@@ -3478,7 +3479,7 @@ ROUTES['#/shop'] = { title:'Cửa hàng Plugin', html(){
         <li>1 server · nâng cấp VIP bất cứ lúc nào</li>
       </ul>
       ${current()
-        ? `<button class="btn btn-t" style="width:100%;margin-top:10px" data-act="claim-free">🎁 NHẬN MIỄN PHÍ — cấp key DF ngay</button>`
+        ? `<button class="btn btn-t" style="width:100%;margin-top:10px" data-act="claim-free">🎁 NHẬN MIỄN PHÍ — cấp key bản FREE ngay</button>`
         : `<a class="btn btn-t" style="width:100%;margin-top:10px;text-align:center;display:block" href="#/login?next=%23%2Fshop">🔑 Đăng nhập để nhận miễn phí</a>`}
       <p class="muted" style="margin-top:8px;font-size:.78rem">Cần đăng nhập · không cần admin duyệt · mỗi tài khoản nhận 1 key duy nhất.</p>
     </div>
@@ -3566,7 +3567,7 @@ ACTIONS['buy-tier'] = (d) => {
   toast('🎫 Đã chọn mốc ' + tierLabel(t) + ' — chọn phương thức thanh toán.');
   location.hash = '#/checkout'; render();
 };
-/* LỆNH ƯU TIÊN 1 — nút "NHẬN MIỄN PHÍ" gói THƯỜNG: server cấp NGAY key DF + đơn 0đ lưu lịch sử */
+/* LỆNH ƯU TIÊN 1 — nút "NHẬN MIỄN PHÍ" gói THƯỜNG: server cấp NGAY key bản FREE + đơn 0đ lưu lịch sử */
 ACTIONS['claim-free'] = async () => {
   const r = await API('orders', {act:'claim-free'});
   if(!r.ok){ toast(r.msg, true); return; }
@@ -4083,6 +4084,7 @@ const AGROUPS = [
   ['Key bản quyền', '🎫', '#f0b642', [
     ['#/a/grant-vip', '⬆⬇ Nâng/hạ cấp VIP', 'Nâng lên VIP hoặc hạ về FREE — ghi nhật ký đầy đủ'],
     ['#/a/mint-key', '🔑 Tạo key thủ công', 'Sinh key gán user hoặc key rời để phát sau'],
+    ['#/a/key-ip', '🌐 Đổi IP hosting cho key', 'Khách chuyển server: thu hồi IP cũ, cấp IP mới — lịch sử đầy đủ'],
     ['#/a/pricing', 'Mốc thời hạn & giá', 'Sửa số ngày / giá / % giảm của 4 mốc'],
     ['#/a/plugins', 'Quản lý Plugin', 'Thêm/sửa/xóa Plugin, tải lên file']
   ]],
@@ -4579,7 +4581,7 @@ ROUTES['#/a/grant-vip'] = { title:'Nâng cấp VIP', admin:true, html(){
 }};
 FORMS['a20-grant'] = async (d) => {
   const r = await API('admin', {act:'grant-vip', who: d.who.trim(), tierId: d.tierId, reason: (d.reason||'').trim()});
-  A20_RESULT = r.ok ? {msg: r.msg, key: (r.msg.match(/DL-VIP-[A-Z0-9]{4}-\d{4}/) || [''])[0]} : {msg: r.msg, key: ''};
+  A20_RESULT = r.ok ? {msg: r.msg, key: r.key || ''} : {msg: r.msg, key: ''};
   toast(r.msg, !r.ok);
   await fetchState(true); render();
 };
@@ -4629,11 +4631,97 @@ ROUTES['#/a/mint-key'] = { title:'Tạo key thủ công', admin:true, html(){
 }};
 FORMS['a21-mint'] = async (d) => {
   const r = await API('admin', {act:'mint-key', tierId: d.tierId, who: (d.who||'').trim()});
-  A21_RESULT = r.ok ? {msg: r.msg, key: (r.msg.match(/DL-VIP-[A-Z0-9]{4}-\d{4}/) || [''])[0]} : {msg: r.msg, key: ''};
+  A21_RESULT = r.ok ? {msg: r.msg, key: r.key || ''} : {msg: r.msg, key: ''};
   toast(r.msg, !r.ok);
   await fetchState(true); render();
 };
 FORMS['a21-assign'] = d => mutate('admin', {act:'assign-key', key: d.key, who: d.who.trim()}, 'Đã gán key.');
+
+/* ---- A23 Đổi IP hosting cho key (28/11/2026 — chỉ admin) ----
+   Khách chuyển máy chủ: thu hồi key trên IP hosting CŨ + cấp quyền trên IP MỚI
+   ngay tại server. Format thống nhất với plugin: docs/contract-ip-hosting.md.
+   Mọi lần đổi/mở khóa ghi sổ lịch sử ĐẦY ĐỦ (IP nguyên bản, không rút gọn). */
+let A23_LOOKUP = null, A23_RESULT = null;
+const ipCopyBtn = v => `<button class="btn btn-sm" data-act="copy-key" data-key="${esc(v)}" title="Sao chép nguyên bản">📋 Sao chép</button>`;
+ROUTES['#/a/key-ip'] = { title:'Đổi IP hosting', admin:true, html(){
+  const log = (S.admin||{}).ipChangeLog||[];
+  const L = A23_LOOKUP;
+  return `
+  <h1 class="pagetitle">🌐 Đổi IP hosting cho key<span class="tagchip">chỉ quản trị</span></h1>
+  <div class="subtitle">Khách chuyển máy chủ (hosting cũ → mới)? Nhập <b>key của khách</b> — web hiện giá trị IP hosting/mã server ĐANG BIND nguyên bản (copy được) → nhập <b>IP hosting MỚI</b> → xác nhận: server cũ bị chặn dùng key VĨNH VIỄN, server mới activate bình thường. Mỗi lần đổi ghi lịch sử đầy đủ: key nào, IP cũ → mới (nguyên bản không rút gọn), lúc nào, admin nào thực hiện.</div>
+  <div class="warn-call" style="margin-bottom:14px">⚠ Cơ chế phối hợp với Plugin: IP cũ bị đưa vào danh sách CHẶN trên server — server cũ gọi activate/heartbeat đều bị từ chối (<span class="code">KEY_GAN_MAY_KHAC</span>), không thể đoạt bind ngược. Chi tiết hợp đồng 2 bên xem <b>docs/contract-ip-hosting.md</b>.</div>
+  <div class="card"><h3>Bước 1 — Tra cứu key: xem IP hosting đang bind</h3>
+    <form data-form="a23-lookup" class="form-inline">
+      <div class="form-row" style="flex:3"><label>Key của khách (đầy đủ — premium chỉ lưu băm nên phải gõ đúng từng ký tự)</label><input name="key" required placeholder="Nhập key đầy đủ của khách" style="letter-spacing:1px"></div>
+      <button class="btn btn-p">🔍 Tra cứu IP đang bind</button>
+    </form>
+    ${L ? (L.ok ? `
+    <table class="tbl" style="margin-top:12px"><tbody>
+      <tr><td style="width:280px">Key</td><td><span class="code">${esc(L.lic.keyMask)}</span>${L.lic.keyStoredPlaintext ? '' : ' <span class="muted">(key cũ chỉ lưu băm — sổ lịch sử dùng đúng key bạn vừa gõ)</span>'}</td></tr>
+      <tr><td>Chủ key</td><td><b>${esc(L.lic.buyer)}</b>${L.lic.package ? ' — ' + esc(L.lic.package) : ''}${L.lic.expires ? ' · hết hạn ' + esc(fmtDate(L.lic.expires)) : ''}</td></tr>
+      <tr><td>Giá trị đang bind (IP hosting / mã server — NGUYÊN BẢN)</td><td>${L.lic.currentIp ? `<span class="code" style="word-break:break-all">${esc(L.lic.currentIp)}</span> ${ipCopyBtn(L.lic.currentIp)}` : '<span class="muted">chưa bind server nào — lần đổi này sẽ là lần bind đầu tiên (không cần thu hồi IP cũ)</span>'}</td></tr>
+      ${(L.lic.servers||[]).length ? `<tr><td>Server đã từng thấy (hiển thị trên web)</td><td>${L.lic.servers.map(s=>`<span class="code" style="word-break:break-all">${esc(s.ip)}</span> ${s.ip?ipCopyBtn(s.ip):''} <span class="muted">(${esc(s.lastSeen||'—')})</span>`).join('<br>')} <span class="muted">— khi đổi IP, TẤT CẢ các giá trị này đều bị thu hồi</span></td></tr>` : ''}
+      <tr><td>Lượt đổi máy (cửa sổ 30 ngày)</td><td>đã dùng <b>${L.lic.serverChanges}/${L.lic.rebindLimit}</b>${L.lic.serverChangedAt ? ' — bind/đổi cuối: ' + esc(fmtDT(L.lic.serverChangedAt)) : ''} <span class="muted">(admin đổi IP sẽ đốt hết lượt trong cửa sổ để server cũ không đoạt bind ngược)</span></td></tr>
+      ${L.lic.blockedIps.length ? `<tr><td>🚫 IP/mã đã bị THU HỒI (không dùng được)</td><td>${L.lic.blockedIps.map(b=>`<span class="code" style="word-break:break-all">${esc(b.ip)}</span> ${ipCopyBtn(b.ip)} <span class="muted">— chặn ${esc(b.blockedAt)} bởi ${esc(b.blockedBy)}</span>`).join('<br>')}</td></tr>` : ''}
+      ${L.lic.ipChanges.length ? `<tr><td>Lịch sử đổi IP của key này</td><td>${L.lic.ipChanges.map(c=>`<span class="code">${esc(c.oldIp||'—')} → ${esc(c.newIp||'—')}</span> <span class="muted">(${esc(c.act)} · ${esc(c.at)} · ${esc(c.by)})</span>`).join('<br>')}</td></tr>` : ''}
+      ${L.lic.revoked ? `<tr><td class="stat-err">Trạng thái</td><td class="stat-err"><b>Key đã THU HỒI — không đổi IP được</b></td></tr>` : ''}
+    </tbody></table>` : `<div class="err-call" style="margin-top:12px">❌ ${esc(L.msg)}</div>`) : ''}
+  </div>
+  <div class="card"><h3>Bước 2 — Nhập IP hosting MỚI + xác nhận đổi</h3>
+    <form data-form="a23-change" class="form-inline">
+      <div class="form-row" style="flex:2"><label>Key của khách</label><input name="key" required value="${L && L.ok && L.keyRaw ? esc(L.keyRaw) : ''}" placeholder="nhập key đầy đủ" style="letter-spacing:1px"></div>
+      <div class="form-row" style="flex:2"><label>IP hosting MỚI (IPv4/IPv6, có thể kèm :port — VD 203.113.8.42 hoặc 203.113.8.42:25565)</label><input name="newIp" required placeholder="VD: 203.113.8.42" style="letter-spacing:1px"></div>
+      <div class="form-row" style="flex:2"><label>Ghi chú (tuỳ chọn — ghi vào lịch sử để tra cứu sau)</label><input name="note" placeholder="VD: khách chuyển host Vietnix → Azdigi ngày 28/11"></div>
+      <button class="btn btn-p" onclick="return confirm('XÁC NHẬN ĐỔI IP HOSTING?\n\nServer cũ sẽ KHÔNG dùng được key nữa NGAY LẬP TỨC (bị chặn vĩnh viễn).\nServer mới (IP bạn nhập) activate bình thường.\nLịch sử sẽ ghi đầy đủ IP cũ → IP mới.')">🔁 Đổi IP hosting</button>
+    </form>
+    ${A23_RESULT ? `<div class="${A23_RESULT.ok ? 'ok-msg' : 'err-call'}" style="margin-top:12px">${esc(A23_RESULT.msg)}${A23_RESULT.ok && A23_RESULT.oldIp ? `<br><b>IP cũ:</b> <span class="code" style="word-break:break-all">${esc(A23_RESULT.oldIp)}</span> ${ipCopyBtn(A23_RESULT.oldIp)} &nbsp;→&nbsp; <b>IP mới:</b> <span class="code" style="word-break:break-all">${esc(A23_RESULT.newIp)}</span> ${ipCopyBtn(A23_RESULT.newIp)}` : ''}</div>` : ''}
+    <p class="muted" style="margin-top:8px;font-size:.8rem">Sai IP? Đổi tiếp sang IP đúng — IP cũ vừa nhập sẽ tự nằm trong danh sách bị chặn, mở lại bằng mục bên dưới nếu cần.</p>
+  </div>
+  <div class="card" style="border-color:#ef6f6f"><h3>🔓 Mở khóa IP bị thu hồi (sửa nhầm / điều chỉnh)</h3>
+    <form data-form="a23-unblock" class="form-inline">
+      <div class="form-row" style="flex:2"><label>Key của khách</label><input name="key" required placeholder="nhập key đầy đủ" style="letter-spacing:1px"></div>
+      <div class="form-row" style="flex:2"><label>IP/mã cần mở khóa (nguyên bản như khi bị chặn)</label><input name="ip" required placeholder="VD: 45.12.98.7:25565" style="letter-spacing:1px"></div>
+      <button class="btn btn-d">🔓 Mở khóa</button>
+    </form>
+  </div>
+  <div class="card"><h3>📜 Lịch sử đổi IP hosting (${log.length}) — IP hiển thị ĐẦY ĐỦ, không rút gọn</h3>
+    <div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>Thời điểm</th><th>Admin</th><th>Việc</th><th>Key (đầy đủ)</th><th>Chủ key</th><th>Gói</th><th>IP cũ</th><th>IP mới</th><th>Ghi chú</th></tr></thead>
+      <tbody>${log.map(e=>`<tr>
+        <td>${esc(fmtDT(e.at))}</td>
+        <td><b>${esc(e.by)}</b></td>
+        <td>${e.act==='unblock' ? '🔓 mở khóa' : '🔁 đổi IP'}</td>
+        <td><span class="code">${esc(e.key || e.keyMask || '—')}</span> ${e.key ? ipCopyBtn(e.key) : ''}</td>
+        <td>${esc(e.buyer||'—')}</td>
+        <td>${esc(e.package||'—')}</td>
+        <td><span class="code" style="word-break:break-all">${esc(e.oldIp||'—')}</span> ${e.oldIp && e.oldIp !== '(chưa bind)' ? ipCopyBtn(e.oldIp) : ''}</td>
+        <td>${e.act==='unblock' ? '<span class="muted">—</span>' : `<span class="code" style="word-break:break-all">${esc(e.newIp||'—')}</span> ${e.newIp && e.newIp !== '—' ? ipCopyBtn(e.newIp) : ''}`}</td>
+        <td class="muted">${esc(e.note||'')}</td>
+      </tr>`).join('') || '<tr><td colspan="9" class="muted">Chưa có lần đổi IP nào — lịch sử sẽ hiện tại đây sau lần đầu admin đổi IP cho khách.</td></tr>'}</tbody>
+    </table></div>
+    <p class="muted" style="font-size:.8rem">Sổ ghi TẠI SERVER (trong kho dữ liệu) — không mất khi tắt trình duyệt, tra cứu được sau này. Mỗi dòng: key đầy đủ, IP cũ → IP mới nguyên bản, thời điểm VN, tài khoản admin thực hiện.</p>
+  </div>`;
+}};
+FORMS['a23-lookup'] = async (d) => {
+  const r = await API('admin', {act:'key-ip-lookup', key: d.key.trim()});
+  A23_LOOKUP = r.ok ? {ok:true, lic:r.lic, keyRaw: d.key.trim()} : {ok:false, msg:r.msg || 'Không tra cứu được.'};
+  if(!r.ok) toast(A23_LOOKUP.msg, true);
+  render();
+};
+FORMS['a23-change'] = async (d) => {
+  const r = await API('admin', {act:'key-ip-change', key: d.key.trim(), newIp: d.newIp.trim(), note: (d.note||'').trim()});
+  A23_RESULT = {ok: !!r.ok, msg: r.msg || '', oldIp: r.oldIp || '', newIp: r.newIp || ''};
+  toast(r.msg, !r.ok);
+  if(r.ok){ A23_LOOKUP = null; await fetchState(true); }
+  render();
+};
+FORMS['a23-unblock'] = async (d) => {
+  const r = await API('admin', {act:'key-ip-unblock', key: d.key.trim(), ip: d.ip.trim()});
+  A23_RESULT = {ok: !!r.ok, msg: r.msg || '', oldIp: '', newIp: ''};
+  toast(r.msg, !r.ok);
+  if(r.ok){ A23_LOOKUP = null; await fetchState(true); }
+  render();
+};
 
 
 /* ========== 09-admin2.js ========== */

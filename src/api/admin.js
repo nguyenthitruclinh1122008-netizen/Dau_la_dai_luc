@@ -3,6 +3,7 @@
 const C = require('./_lib/core.js');
 const A = require('./_lib/api.js');
 const O = require('./_lib/ops.js');
+const LC = require('./_lib/license-contract.js');   /* A23: keyHash/maskKey/REBIND_LIMIT cho tra cứu + đổi IP hosting */
 
 module.exports = async (req, res) => {
   if(req.method !== 'POST') return C.fail(res, 405, 'Chỉ hỗ trợ POST.');
@@ -391,9 +392,9 @@ module.exports = async (req, res) => {
           /* 24/11/2026: nhật ký đổi cấp (nâng Free -> VIP bởi admin) */
           O.logLevel(st, {by: me.username, act: 'upgrade (admin)', who: user.username, from: fromLv, to: 'vip', keys: [lic.key], reason: C.cleanStr(body.reason, 120) || 'Admin nâng cấp trực tiếp'});
           O.notify(st, user.id, 'license', 'Bạn được cấp license ' + label + ' từ quản trị viên', 'Key của bạn (ẩn một phần: ' + lic.key.split('-').slice(0, 3).join('-') + '-****-' + lic.key.split('-').pop() + ') đã gán vào tài khoản ' + user.username + '. Lý do: ' + (C.cleanStr(body.reason, 100) || 'hỗ trợ/khuyến mãi từ admin') + '. Vào "Tra cứu key" nhập key để xem chi tiết.');
-          return {out: {ok:true, msg:'⬆ Đã NÂNG CẤP ' + user.username + ' lên ' + label + ' — key: ' + lic.key + (lic.expires ? ' (hết hạn ' + lic.expires + ')' : ' (không bao giờ hết hạn)')}};
+          return {out: {ok:true, key: lic.key, msg:'⬆ Đã NÂNG CẤP ' + user.username + ' lên ' + label + ' — key: ' + lic.key + (lic.expires ? ' (hết hạn ' + lic.expires + ')' : ' (không bao giờ hết hạn)')}};
         }
-        return {out: {ok:true, msg:'🔑 Đã tạo key ' + label + ' RỜI (chưa gán ai): ' + lic.key + ' — giao cho người dùng sau, hoặc gán tại ô "Gán key cho tài khoản".'}};
+        return {out: {ok:true, key: lic.key, msg:'🔑 Đã tạo key ' + label + ' RỜI (chưa gán ai): ' + lic.key + ' — giao cho người dùng sau, hoặc gán tại ô "Gán key cho tài khoản".'}};
       }
       /* 24/11/2026 — A22 HẠ CẤP VIP -> FREE thủ công: thu hồi license VIP (giữ bản ghi, không xóa dữ liệu),
          cấp key bản FREE nếu chưa có, ghi nhật ký đầy đủ + thông báo khách */
@@ -428,6 +429,105 @@ module.exports = async (req, res) => {
         S.grantLog.unshift({at: now, by: me.username, act:'assign-key', key: lic.key, who: user.username, package: lic.package, days: lic.days});
         O.notify(st, user.id, 'license', 'Key ' + lic.package + ' được gán vào tài khoản bạn', 'Admin đã gán key ' + lic.key.split('-').slice(0, 3).join('-') + '-****-' + lic.key.split('-').pop() + ' (' + lic.package + ') vào tài khoản của bạn.');
         return {out: {ok:true, msg:'✅ Đã gán key ' + lic.package + ' cho ' + user.username}};
+      }
+      /* ---------- A23 ĐỔI IP HOSTING CHO KEY (28/11/2026 — chỉ admin) ----------
+         Khách chuyển máy chủ: thu hồi key trên IP/mã CŨ (chặn VĨNH VIỄN cả activate lẫn
+         heartbeat — không phụ thuộc cửa sổ 30 ngày nên server cũ không đoạt bind ngược),
+         bind IP MỚI. Mỗi lần đổi/mở khóa ghi sổ settings.ipChangeLog ĐẦY ĐỦ (IP nguyên
+         bản, không rút gọn) + lịch sử riêng lic.ipChanges trên từng key.
+         Hợp đồng 2 bên: docs/contract-ip-hosting.md. */
+      if(act === 'key-ip-lookup'){
+        const kraw = String(body.key || '').trim().toUpperCase().replace(/\s+/g, '');
+        if(!kraw) return {out: {ok:false, msg:'Nhập key của khách (đầy đủ từng ký tự).'}};
+        const h = LC.keyHash(kraw);
+        const lic = (st.licenses || []).find(l => (l.key && String(l.key).toUpperCase() === kraw) || (l.keyHash && l.keyHash === h));
+        if(!lic) return {out: {ok:false, msg:'Không tìm thấy key này trong hệ thống — kiểm tra lại từng ký tự (key premium chỉ lưu băm nên phải gõ ĐẦY ĐỦ).'}};
+        let ch = Number(lic.serverChanges || 0);
+        const ca = lic.serverChangedAt ? new Date(lic.serverChangedAt) : null;
+        if(ca && Date.now() - ca.getTime() > 30 * 24 * 3600e3) ch = 0;
+        return {out: {ok: true, lic: {
+          keyMask: LC.maskKey(lic.key || kraw),
+          keyStoredPlaintext: !!lic.key,
+          buyer: licBuyerOf(st, lic),
+          package: lic.package || lic.tierLabel || 'License',
+          expires: lic.expires || null,
+          currentIp: String(lic.serverId || lic.fingerprint || ''),
+          servers: (lic.servers || []).map(s => ({ip: s.ip, lastSeen: s.lastSeen || ''})),
+          blockedIps: (lic.blockedIps || []).map(b => ({ip: b.ip, blockedAt: b.blockedAt || '', blockedBy: b.blockedBy || ''})),
+          ipChanges: (lic.ipChanges || []).map(c => ({act: c.act, oldIp: c.oldIp, newIp: c.newIp, at: c.at, by: c.by})),
+          serverChanges: ch,
+          rebindLimit: LC.REBIND_LIMIT,
+          serverChangedAt: lic.serverChangedAt || '',
+          revoked: lic.revoked === true || lic.v1Status === 'revoked'
+        }}};
+      }
+      if(act === 'key-ip-change'){
+        const kraw = String(body.key || '').trim().toUpperCase().replace(/\s+/g, '');
+        if(!kraw) return {out: {ok:false, msg:'Nhập key của khách (đầy đủ từng ký tự).'}};
+        const h = LC.keyHash(kraw);
+        const lic = (st.licenses || []).find(l => (l.key && String(l.key).toUpperCase() === kraw) || (l.keyHash && l.keyHash === h));
+        if(!lic) return {out: {ok:false, msg:'Không tìm thấy key này trong hệ thống — không đổi được IP.'}};
+        if(lic.revoked === true || lic.v1Status === 'revoked') return {out: {ok:false, msg:'Key này đã THU HỒI — không đổi IP được (kiểm tra lại trạng thái key).'}};
+        const newIp = String(body.newIp || '').trim().slice(0, 45);
+        if(!ipHostingOk(newIp)) return {out: {ok:false, msg:'IP mới sai định dạng — nhập IPv4/IPv6 (có thể kèm :port, VD 203.113.8.42 hoặc 203.113.8.42:25565), hoặc mã máy hex-40 của plugin cũ (chuyển tiếp).'}};
+        const curIp = String(lic.serverId || lic.fingerprint || '');
+        if(curIp && curIp === newIp) return {out: {ok:false, msg:'IP mới TRÙNG giá trị đang bind (' + curIp + ') — không cần đổi. Nếu muốn cấp lại IP này cho máy khác, dùng mục mở khóa bên dưới.'}};
+        /* thu hồi TẤT CẢ giá trị cũ: bind chính + mọi server từng thấy (so CHUỖI NGUYÊN BẢN) */
+        const olds = [];
+        if(curIp) olds.push(curIp);
+        for(const s of (lic.servers || [])) if(s && s.ip && !olds.includes(s.ip)) olds.push(s.ip);
+        lic.blockedIps = Array.isArray(lic.blockedIps) ? lic.blockedIps : [];
+        const blockedNow = [];
+        for(const ip of olds){
+          if(newIp === ip) continue;   /* phòng thủ: không tự chặn IP mới */
+          if(!lic.blockedIps.some(b => b && b.ip === ip)){
+            lic.blockedIps.push({ip, blockedAt: now, blockedBy: me.username});
+            blockedNow.push(ip);
+          }
+        }
+        lic.serverId = newIp;
+        lic.fingerprint = newIp;
+        lic.serverChangedAt = new Date().toISOString();
+        lic.serverChanges = LC.REBIND_LIMIT;   /* đốt hết lượt trong cửa sổ 30 ngày — server cũ không đoạt bind ngược */
+        const oldShow = curIp || '(chưa bind)';
+        lic.ipChanges = Array.isArray(lic.ipChanges) ? lic.ipChanges : [];
+        lic.ipChanges.unshift({act: 'rebind', oldIp: oldShow, newIp, at: now, by: me.username});
+        if(lic.ipChanges.length > 50) lic.ipChanges.length = 50;
+        S.ipChangeLog = S.ipChangeLog || [];
+        S.ipChangeLog.unshift({id: C.uid('IP'), at: now, act: 'rebind', by: me.username,
+          key: kraw, buyer: licBuyerOf(st, lic), package: lic.package || lic.tierLabel || 'License',
+          oldIp: oldShow, newIp, note: C.cleanStr(body.note, 120)});
+        if(S.ipChangeLog.length > 200) S.ipChangeLog.length = 200;
+        if(lic.userId){
+          O.notify(st, lic.userId, 'license', 'Key của bạn đã chuyển sang máy chủ mới',
+            'Quản trị viên đã chuyển key của bạn sang IP hosting mới: ' + newIp + '. Giá trị máy chủ cũ (' + oldShow + ') KHÔNG dùng được key này nữa. Máy chủ mới activate bình thường ngay — không cần thao tác gì thêm.');
+        }
+        return {out: {ok: true,
+          msg: '🔁 Đã đổi IP hosting cho ' + LC.maskKey(lic.key || kraw) + ': ' + oldShow + ' → ' + newIp + '. '
+            + (blockedNow.length ? 'Đã thu hồi + chặn VĨNH VIỄN ' + blockedNow.length + ' giá trị cũ — server cũ gọi activate/heartbeat đều bị từ chối (KEY_GAN_MAY_KHAC). ' : '')
+            + 'Server mới activate bình thường ngay — khách không cần thao tác gì thêm.',
+          oldIp: curIp, newIp, blockedNow}};
+      }
+      if(act === 'key-ip-unblock'){
+        const kraw = String(body.key || '').trim().toUpperCase().replace(/\s+/g, '');
+        if(!kraw) return {out: {ok:false, msg:'Nhập key của khách (đầy đủ từng ký tự).'}};
+        const h = LC.keyHash(kraw);
+        const lic = (st.licenses || []).find(l => (l.key && String(l.key).toUpperCase() === kraw) || (l.keyHash && l.keyHash === h));
+        if(!lic) return {out: {ok:false, msg:'Không tìm thấy key này trong hệ thống.'}};
+        const ip = String(body.ip || '').trim().slice(0, 45);
+        if(!ip) return {out: {ok:false, msg:'Nhập IP/mã cần mở khóa (nguyên bản như khi bị chặn).'}};
+        lic.blockedIps = Array.isArray(lic.blockedIps) ? lic.blockedIps : [];
+        const before = lic.blockedIps.length;
+        lic.blockedIps = lic.blockedIps.filter(b => b && b.ip !== ip);
+        if(lic.blockedIps.length === before) return {out: {ok:false, msg:'IP "' + ip + '" không nằm trong danh sách bị chặn của key này (kiểm tra lại từng ký tự).'}};
+        lic.ipChanges = Array.isArray(lic.ipChanges) ? lic.ipChanges : [];
+        lic.ipChanges.unshift({act: 'unblock', oldIp: ip, newIp: '(mở khóa)', at: now, by: me.username});
+        S.ipChangeLog = S.ipChangeLog || [];
+        S.ipChangeLog.unshift({id: C.uid('IP'), at: now, act: 'unblock', by: me.username,
+          key: kraw, buyer: licBuyerOf(st, lic), package: lic.package || lic.tierLabel || 'License',
+          oldIp: ip, newIp: '(mở khóa)', note: 'mở khóa IP bị thu hồi'});
+        if(S.ipChangeLog.length > 200) S.ipChangeLog.length = 200;
+        return {out: {ok: true, msg: '🔓 Đã mở khóa ' + ip + ' cho ' + LC.maskKey(lic.key || kraw) + ' — server này activate lại được như máy mới. Lưu ý: nếu key đã hết lượt đổi máy trong cửa sổ 30 ngày thì vẫn bị chặn theo cơ chế đổi máy thường (DOI_MAY_HET_LUOT).'}};
       }
       if(act === 'bank'){
         S.bank = {bin: C.cleanStr(body.bin, 6).replace(/\D/g,''), account: C.cleanStr(body.account, 20).replace(/\s/g,''),
@@ -502,3 +602,24 @@ module.exports = async (req, res) => {
     return C.fail(res, 500, 'Lỗi server: ' + e.message);
   }
 };
+
+/* ===== A23 — helper cục bộ ===== */
+/* buyer hiển thị: ưu tiên ghi buyer trên license, rồi user gán, rồi '(key rời)' */
+function licBuyerOf(st, lic){
+  if(lic.buyer) return String(lic.buyer);
+  const u = lic.userId ? (st.users || []).find(x => x.id === lic.userId) : null;
+  return u ? u.username : '(key rời — chưa gán)';
+}
+/* IP hosting hợp lệ: IPv4[:port] / IPv6 (kèm [..] hoặc :port) / hex-40 plugin cũ (chuyển tiếp).
+   So khớp sau này là SO CHUỖI NGUYÊN BẢN — không normalize làm mất dữ liệu. */
+function ipHostingOk(s){
+  if(!s || s.length > 45) return false;
+  if(/^[0-9a-f]{40}$/.test(s)) return true;
+  const m4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(:(\d{1,5}))?$/.exec(s);
+  if(m4) return m4.slice(1, 5).every(x => Number(x) <= 255) && (m4[6] == null || Number(m4[6]) <= 65535);
+  if(!s.includes(':')) return false;
+  const portM = /:(\d{1,5})$/.exec(s);
+  if(portM && Number(portM[1]) > 65535) return false;
+  const minColons = s.startsWith('[') ? 1 : 2;
+  return (s.match(/:/g) || []).length >= minColons && /^[0-9A-Fa-f:.]{2,45}$/.test(s);
+}

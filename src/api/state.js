@@ -96,7 +96,10 @@ module.exports = async (req, res) => {
         revenue: revenueStats(st),
         /* MỤC 7: lịch sử đầy đủ các bản jar + nhật ký upload/đặt lại bản */
         jarReleases: st.jarReleases || [],
-        jarLog: settings.jarLog || []
+        jarLog: settings.jarLog || [],
+        /* A23 (28/11/2026): sổ lịch sử đổi IP hosting — mỗi dòng: key đầy đủ, IP cũ → mới
+           nguyên bản, thời điểm VN, admin thực hiện (ghi tại server trong settings.ipChangeLog) */
+        ipChangeLog: settings.ipChangeLog || []
       };
     }
     C.json(res, 200, data);
