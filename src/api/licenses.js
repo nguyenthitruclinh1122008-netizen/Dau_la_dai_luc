@@ -1,12 +1,18 @@
 /* /api/licenses — tra cứu key công khai + BỘ HỢP ĐỒNG PLUGIN PREMIUM
    ---------------------------------------------------------------------
-   26/11/2026 — nhánh web-v2-promote: Vercel Hobby chỉ cho 12 serverless
+   29/11/2026 — nhánh feat/vip-api: ban đầu đặt /api/vip riêng nhưng Vercel Hobby chặn
    functions (file này đã là 1 trong 12). Ba đường plugin của web chính
    vì vậy được REWRITE về đúng file này qua src/vercel.json:
 
      /api/license/activate   → /api/licenses?via=activate
      /api/license/heartbeat  → /api/licenses?via=heartbeat
      /api/verify-key         → /api/licenses?via=verifykey
+
+   29/11/2026 — API VIP (khách dùng tính năng VIP → lệnh đã ký): do giới hạn
+   12 functions KHÔNG thể thêm file mới, gắn vào ĐÂY qua:
+     POST /api/licenses?via=vip-use     (lệnh đã ký, hạn vài giây, gắn máy chủ)
+     GET  /api/licenses?via=vip-health  (số liệu pool/cache/chặn tải — giám sát)
+   Chi tiết hợp đồng: docs/contract-vip-feature.md — thuật toán ở _lib/vip-core.js.
 
   Plugin KHÔNG cần build lại: path, body, mã lý do, cấu trúc vé ký
    (Ed25519 + RSA-2048) đều GIỐNG HỆT web chính — thuật toán nằm ở
@@ -24,6 +30,8 @@ const LC = require('./_lib/license-contract.js');
 module.exports = async (req, res) => {
   const via = String(C.qOf(req).via || '');
   try{
+    if(via === 'vip-use') return await require('./_lib/vip-core.js').handleUse(req, res);
+    if(via === 'vip-health') return require('./_lib/vip-core.js').handleHealth(res);
     if(via === 'activate') return await handleActivate(req, res);
     if(via === 'heartbeat') return await handleHeartbeat(req, res);
     if(via === 'verifykey') return await handleVerifyKey(req, res);

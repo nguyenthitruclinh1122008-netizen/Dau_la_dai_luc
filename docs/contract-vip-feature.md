@@ -14,7 +14,7 @@ không thể phát lại, không thể mang sang server khác.
 ## 2. Gọi API
 
 ```
-POST /api/vip-use              (tương đương POST /api/vip?via=use)
+POST /api/licenses?via=vip-use
 Content-Type: application/json
 ```
 

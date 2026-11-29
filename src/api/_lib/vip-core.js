@@ -12,8 +12,8 @@
      Retry-After để plugin tự lùi lại; (2) rate-limit riêng theo key;
      (3) cooldown riêng theo key+tính năng. */
 'use strict';
-const C = require('./_lib/core.js');
-const LC = require('./_lib/license-contract.js');
+const C = require('./core.js');
+const LC = require('./license-contract.js');
 
 /* ---------- cấu hình hiệu năng (env đè được) ---------- */
 function numEnv(name, min, max, def){
@@ -151,22 +151,22 @@ function verdict(res, t0, kh, feature, hwid, reason, extra){
   return fp ? fp.then(done, done) : done();
 }
 
-module.exports = async (req, res) => {
+/* ——— entry ——— GET …?via=vip-health (số liệu pool/cache/shed, không đụng DB)
+   POST …?via=vip-use (lệnh VIP đã ký) — cả hai gắn vào /api/licenses vì Vercel
+   Hobby chỉ cho 12 serverless functions (đã dùng đủ 12 file src/api/*.js) */
+function handleHealth(res){
+  let pool = null;
+  try{ if(C.pg && C.pg.poolStats) pool = C.pg.poolStats(); }catch(_){}
+  return C.json(res, 200, {ok: true, via: 'vip-health', ts: Date.now(),
+    cache: {ready: !!CACHE.st, ageMs: CACHE.st ? Date.now() - CACHE.at : -1, reads: CACHE.reads,
+            misses: CACHE.misses, errors: CACHE.errors},
+    shed: {perSec: CFG.shedPerSec, window: shedLoad()},
+    pool, logBuffered: LOGBUF.length, cmdTtlMs: CFG.cmdTtlMs});
+}
+async function handleUse(req, res){
   const t0 = Date.now();
   try{
-    const u = new URL(req.url, 'http://x');
-    const via = u.searchParams.get('via') || '';
-    if(req.method === 'GET' && (via === 'health' || via === '')){
-      let pool = null;
-      try{ if(C.pg && C.pg.poolStats) pool = C.pg.poolStats(); }catch(_){}
-      return C.json(res, 200, {ok: true, via: 'health', ts: Date.now(),
-        cache: {ready: !!CACHE.st, ageMs: CACHE.st ? Date.now() - CACHE.at : -1, reads: CACHE.reads,
-                misses: CACHE.misses, errors: CACHE.errors},
-        shed: {perSec: CFG.shedPerSec, window: shedLoad()},
-        pool, logBuffered: LOGBUF.length, cmdTtlMs: CFG.cmdTtlMs});
-    }
     if(req.method !== 'POST') return C.fail(res, 405, 'Chỉ hỗ trợ POST.');
-    if(via !== 'use') return C.json(res, 200, {ok: false, reason: 'SAI_VIA', detail: 'Dùng POST /api/vip?via=use'});
 
     /* (1) CHẶN TỔNG TẢI — rẻ nhất, đứng trước mọi việc. Vượt ngưỡng → 429 để
        plugin TỰ LÙI lại (backoff) thay vì ép server làm việc nặng đến sập. */
@@ -177,7 +177,7 @@ module.exports = async (req, res) => {
     }
 
     let body = {};
-    try{ body = await require('./auth.js').readBody(req, 8192); }catch(_){ body = {}; }
+    try{ body = await require('../auth.js').readBody(req, 8192); }catch(_){ body = {}; }
     const ticket = String(body.ticket || '').trim();
     const hwid = String(body.hwid || '').trim().slice(0, 40);
     const feature = String(body.feature || '').trim().toLowerCase().slice(0, 40);
@@ -254,4 +254,5 @@ module.exports = async (req, res) => {
     try{ return C.json(res, 200, {ok: false, reason: 'LOI_SERVER', detail: String(e.message || e).slice(0, 160)}); }
     catch(_){ return; }
   }
-};
+}
+module.exports = {handleUse, handleHealth};
