@@ -119,6 +119,27 @@ function buildHashes(){
 }
 function licenseClassHashes(){ return String(process.env.DAULA_LICENSE_HASHES || '').trim(); }
 
+/* ---------- chữ ký LỆNH VIP (29/11/2026) ----------
+   Lệnh trả về cho plugin được ký bằng CÙNG cặp khóa vé (Ed25519 + RSA co-sign) —
+   plugin thẩm định Y HẸT cách thẩm định vé (dùng khóa công khai nhúng sẵn,
+   KHÔNG chia sẻ bí mật nào cho máy khách, không thể giả mạo lệnh).
+   payloadStr = chuỗi payload gốc — ký đúng chuỗi đó, plugin ký thẩm định lại. */
+function signCommand(payloadStr){
+  return b64u(crypto.sign(null, Buffer.from(String(payloadStr), 'ascii'), signingPrivateKey()));
+}
+function rsaSignCommand(payloadStr){
+  return crypto.sign('sha256', Buffer.from(String(payloadStr), 'ascii'),
+    {key: rsaPrivateKey(), padding: crypto.constants.RSA_PKCS1_PADDING}).toString('base64');
+}
+/* khóa công khai (plugin nhúng sẵn để thẩm định vé — cùng cặp khóa dùng cho lệnh VIP);
+   trả dạng base64 DER để bên plugin đối chiếu bản nhúng */
+function publicKeysB64(){
+  return {
+    ed25519: signingPublicKey().export({type: 'spki', format: 'der'}).toString('base64'),
+    rsa: rsaPublicKey().export({type: 'spki', format: 'der'}).toString('base64'),
+  };
+}
+
 /* ---------- ký / thẩm định vé ---------- */
 /* Ký 1 vé → "payload.sig" (base64url) — GIỐNG HỆT license-server.ts */
 function signSession(p){
@@ -325,6 +346,7 @@ function publicKeysForTest(){
 module.exports = {
   LIFETIME, SESSION_MINUTES, GRACE_HOURS, REBIND_LIMIT, MASTER_KEYS,
   signSession, rsaSignSession, verifySession, isTicketStale, premiumBlobB64,
+  signCommand, rsaSignCommand, publicKeysB64,
   wmForLicense, buildHashes, licenseClassHashes,
   todayStr, isExpired, keyHash, maskKey,
   SHOP_KEY_RE, FREE_KEY_RE, decodeAny, decodeDottedKey, decodeKey24, isMasterKey,

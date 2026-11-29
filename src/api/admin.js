@@ -529,6 +529,52 @@ module.exports = async (req, res) => {
         if(S.ipChangeLog.length > 200) S.ipChangeLog.length = 200;
         return {out: {ok: true, msg: '🔓 Đã mở khóa ' + ip + ' cho ' + LC.maskKey(lic.key || kraw) + ' — server này activate lại được như máy mới. Lưu ý: nếu key đã hết lượt đổi máy trong cửa sổ 30 ngày thì vẫn bị chặn theo cơ chế đổi máy thường (DOI_MAY_HET_LUOT).'}};
       }
+      /* ---------- API VIP — cấu hình công thức tính tại server (29/11/2026) ----------
+         act=vip-features-get / vip-features-set: sổ cấu hình tính năng VIP mà
+         /api/vip dùng để tính lệnh đã ký. Nhật ký khách dùng (settings.vipUseLog)
+         chỉ lưu HASH khóa (kh) — không bao giờ lưu key thật. */
+      if(act === 'vip-features-get'){
+        return {out: {ok: true,
+          features: S.vipFeatures || {},
+          log: (S.vipUseLog || []).slice(-150),
+          note: 'Nhật ký "kh" là hash khóa 16 ký tự từ vé — không lưu key thật.'}};
+      }
+      if(act === 'vip-features-set'){
+        const feats = body.features;
+        if(!feats || typeof feats !== 'object' || Array.isArray(feats)) return {out: {ok:false, msg:'Thiếu object features.'}};
+        const clean = {};
+        for(const [name, f] of Object.entries(feats)){
+          if(!/^[a-z0-9][a-z0-9._-]{1,39}$/.test(String(name))) return {out: {ok:false, msg:'Tên tính năng không hợp lệ: "' + name + '" (chữ thường, số, . _ -).'}};
+          const fo = f && typeof f === 'object' ? f : {};
+          const fm = fo.formula && typeof fo.formula === 'object' ? fo.formula : {};
+          if(fm.type && !['fixed', 'linear'].includes(fm.type)) return {out: {ok:false, msg:'formula.type chỉ nhận "fixed" hoặc "linear" (' + name + ').'}};
+          if(fm.unit && !['tier', 'points', 'level', 'wm'].includes(fm.unit)) return {out: {ok:false, msg:'formula.unit chỉ nhận tier/points/level/wm (' + name + ').'}};
+          clean[name] = {
+            enabled: fo.enabled !== false,
+            cmdTemplate: C.cleanStr(fo.cmdTemplate, 200),
+            cooldownMs: C.clampInt(fo.cooldownMs, 0, 3600000, 0),
+            ratePerMin: C.clampInt(fo.ratePerMin, 1, 600, 60),
+            ttlMs: C.clampInt(fo.ttlMs, 1000, 15000, 8000),
+            formula: {type: fm.type === 'linear' ? 'linear' : 'fixed',
+                      amount: C.clampInt(fm.amount, 0, 1000000, 1),
+                      base: C.clampInt(fm.base, 0, 1000000, 0),
+                      perUnit: C.clampInt(fm.perUnit, 0, 1000000, 1),
+                      min: C.clampInt(fm.min, 0, 1000000, 0),
+                      cap: C.clampInt(fm.cap, 0, 1000000, 1000000),
+                      unit: ['tier', 'points', 'level', 'wm'].includes(fm.unit) ? fm.unit : 'tier'}
+          };
+        }
+        S.vipFeatures = clean;
+        S.vipLog = S.vipLog || [];
+        S.vipLog.unshift({at: now, by: me.username, act: 'features-set',
+          count: Object.keys(clean).length, names: Object.keys(clean).join(', ')});
+        if(S.vipLog.length > 100) S.vipLog.length = 100;
+        return {out: {ok: true, msg: '⚙️ Đã lưu cấu hình ' + Object.keys(clean).length + ' tính năng VIP — /api/vip dùng bản mới ngay (cache làm mới trong ≤5 giây).'}};
+      }
+      if(act === 'vip-log-clear'){
+        S.vipUseLog = [];
+        return {out: {ok: true, msg: '🧹 Đã xóa nhật ký dùng tính năng VIP.'}};
+      }
       if(act === 'bank'){
         S.bank = {bin: C.cleanStr(body.bin, 6).replace(/\D/g,''), account: C.cleanStr(body.account, 20).replace(/\s/g,''),
           name: C.cleanStr(body.name, 60).toUpperCase(), shortName: C.cleanStr(body.shortName, 20), isSample: false};

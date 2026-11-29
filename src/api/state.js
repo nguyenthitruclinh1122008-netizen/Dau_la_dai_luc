@@ -99,7 +99,12 @@ module.exports = async (req, res) => {
         jarLog: settings.jarLog || [],
         /* A23 (28/11/2026): sổ lịch sử đổi IP hosting — mỗi dòng: key đầy đủ, IP cũ → mới
            nguyên bản, thời điểm VN, admin thực hiện (ghi tại server trong settings.ipChangeLog) */
-        ipChangeLog: settings.ipChangeLog || []
+        ipChangeLog: settings.ipChangeLog || [],
+        /* API VIP (29/11/2026): cấu hình công thức tính tại server + nhật ký khách dùng
+           (vipUseLog chỉ lưu HASH khóa 'kh' từ vé — không lưu key thật) */
+        vipFeatures: settings.vipFeatures || {},
+        vipUseLog: (settings.vipUseLog || []).slice(-150),
+        vipLog: settings.vipLog || []
       };
     }
     C.json(res, 200, data);
