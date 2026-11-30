@@ -4847,7 +4847,7 @@ ACTIONS['a23-unlimited'] = async (d) => {
 };
 
 /* ================= A25 (30/11) — DUYỆT PHIÊN VIP HẾT HẠN (#/a/vip-approve) =================
-   Key mất kết nối ≥ tuổi vé (mặc định 30 phút) → "hết phiên VIP" → vào HÀNG CHỜ:
+   Key mất kết nối ≥ 1 NGÀY (24 giờ — VIP_LAPSE_HOURS; vé plugin vẫn sống 30 phút) → "hết phiên VIP" → vào HÀNG CHỜ:
    · Chế độ TỰ ĐỘNG (1 nút bật/tắt): hệ thống tự "Cho tiếp tục" — khách dùng VIP tiếp.
    · Chế độ duyệt tay: admin bấm "Cho tiếp tục"/"Từ chối" từng key thì khách mới dùng lại.
    Nhật ký đầy đủ: key nào, lúc nào hết hạn, ai duyệt (tự động/admin nào), kết quả. */
@@ -4892,13 +4892,13 @@ ROUTES['#/a/vip-approve'] = { title:'Duyệt phiên VIP', admin:true, html(){
   const auto = VAP.mode === 'auto';
   return `
   <h1 class="pagetitle">✅ Duyệt phiên VIP hết hạn<span class="tagchip">chỉ quản trị</span></h1>
-  <div class="subtitle">Khi 1 key <b>mất mạng / không gọi về được</b> quá ${VAP.sessionMinutes} phút (hết phiên VIP), key rơi vào danh sách bên dưới. Bạn quyết định key đó có được <b>dùng tiếp tính năng VIP</b> hay không. Nhật ký lưu đầy đủ: key nào, lúc nào hết hạn, ai duyệt (tự động hay bạn), kết quả.</div>
+  <div class="subtitle">Khi 1 key <b>mất mạng / không gọi về được</b> quá <b>${VAP.lapseLabel || '1 ngày'}</b> (24 giờ — hết phiên VIP), key rơi vào danh sách bên dưới. Bạn quyết định key đó có được <b>dùng tiếp tính năng VIP</b> hay không. Nhật ký lưu đầy đủ: key nào, lúc nào hết hạn, ai duyệt (tự động hay bạn), kết quả.</div>
   <div class="card">
     <h3>🎛 Chế độ duyệt</h3>
     <div class="vap-card" style="border-width:2px;${auto ? 'border-color:#3ec9a788' : 'border-color:#f5a52488'}">
       <div class="vap-head">
         <span class="vap-title">Đang: ${auto ? '<span class="badge b-ok">⚡ TỰ ĐỘNG DUYỆT</span>' : '<span class="badge b-warn">✍ DUYỆT TAY</span>'}</span>
-        <span class="muted" style="font-size:.78rem">vé sống ${VAP.sessionMinutes} phút · tự quét khi mở trang + mỗi 30 giây</span>
+        <span class="muted" style="font-size:.78rem">vé sống ${VAP.sessionMinutes} phút · mất mạng ≥ ${VAP.lapseLabel || '1 ngày'} mới vào hàng chờ · tự quét khi mở trang + mỗi 30 giây</span>
       </div>
       <div class="muted" style="font-size:.84rem;line-height:1.5">${auto
         ? 'Hệ thống <b>tự động cho phép</b> key hết phiên dùng tiếp VIP — <b>không cần bạn duyệt tay</b>. Mọi sự kiện vẫn ghi đủ nhật ký bên dưới.'

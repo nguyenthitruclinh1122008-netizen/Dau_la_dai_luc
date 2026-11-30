@@ -2,8 +2,10 @@
    _lib/vip-approve.js — DUYỆT PHIÊN VIP HẾT HẠN + HỖ TRỢ ĐỔI HOSTING (30/11/2026)
    ---------------------------------------------------------------------
    PHIÊN VIP = vé ngắn hạn plugin nhận từ activate/heartbeat (sống
-   SESSION_MINUTES phút). Mất mạng / không gọi về được → vé quá hạn →
-   "phiên VIP hết hạn". Yêu cầu Owner: khi hết phiên, key vào DANH SÁCH
+   SESSION_MINUTES phút — CHỈ là nhịp giao thức, KHÔNG đổi). NGƯỠNG RƠI
+   VÀO HÀNG CHỜ DUYỆT là thông số RIÊNG: mất mạng / không gọi về được
+   ≥ LAPSE_HOURS (mặc định 24 GIỜ = 1 ngày — đúng yêu cầu ban đầu của
+   Owner, không giữ 30 phút) → "phiên VIP hết hạn" → key vào DANH SÁCH
    CHỜ DUYỆT trên trang admin; 2 chế độ:
      · TỰ ĐỘNG (mặc định): hệ thống tự "Cho tiếp tục" ngay — khách dùng
        VIP tiếp bình thường, mọi việc vẫn ghi đủ nhật ký.
@@ -35,7 +37,13 @@ function numEnv(name, min, max, def){
   const v = parseInt(process.env[name], 10);
   return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def;
 }
-const SESSION_MS = LC.SESSION_MINUTES * 60000;
+const SESSION_MS = LC.SESSION_MINUTES * 60000;   /* tuổi vé giao thức (30 phút) — chỉ phục vụ nhịp ghi mốc + hiển thị, KHÔNG quyết định vào hàng chờ */
+/* NGƯỠNG VÀO HÀNG CHỜ DUYỆT (yêu cầu Owner 30/11: mất mạng 1 NGÀY mới rơi vào hàng
+   chờ duyệt — sửa từ 30 phút thành 1 ngày): mất mạng ≥ LAPSE_HOURS giờ mà không
+   gọi về được → hết phiên VIP → hàng chờ. Env VIP_LAPSE_HOURS đè được (1–72 giờ).
+   Vé plugin vẫn sống SESSION_MINUTES (30 phút) như cũ — không đụng giao thức. */
+const LAPSE_HOURS = numEnv('VIP_LAPSE_HOURS', 1, 72, 24);
+const LAPSE_MS = LAPSE_HOURS * 3600000;
 const SLACK_MS = 15000;                    /* dung sai đồng hồ 15s — chỉ chặn report nhầm */
 const TOUCH_MS = (() => {
   const raw = numEnv('VIP_TOUCH_WRITE_MS', 60000, 1200000, 600000);
@@ -47,6 +55,8 @@ const BACK_THROTTLE_MS = 60000;            /* cập nhật "đã gọi lại" t�
 
 /* ---------- hiển thị ---------- */
 function sessionMinutes(){ return LC.SESSION_MINUTES; }
+function lapseHours(){ return LAPSE_HOURS; }
+function lapseLabel(){ return LAPSE_HOURS % 24 === 0 ? (LAPSE_HOURS / 24) + ' ngày' : LAPSE_HOURS + ' giờ'; }
 function touchMs(){ return TOUCH_MS; }
 function getMode(st){
   return ((st.settings || {}).vipApproveMode) === 'manual' ? 'manual' : 'auto';
@@ -124,7 +134,7 @@ function registerLapse(st, lic, info){
       id: C.uid('VE'), kh, keyMask: keyMaskOf(lic), nid: Number(lic.nid) || Number(lic.v1Id) || 0,
       buyer: buyerOf(st, lic), hwid: String(info.hwid || lic.serverId || lic.fingerprint || '').slice(0, 45),
       expiredAt: info.expiredAt, detectedAt: now, via: info.via || 'plugin-callback',
-      offlineMs: Math.max(0, now - info.expiredAt) | 0,
+      offlineMs: Math.max(0, now - (info.expiredAt - LAPSE_MS)) | 0,   /* tổng thời gian mất mạng = now - lần liên lạc cuối (expiredAt − ngưỡng) */
       backCount: 0, lastBackAt: 0,
       status: auto ? 'approved' : 'pending',
     };
@@ -135,7 +145,7 @@ function registerLapse(st, lic, info){
     logPush(st, {at: C.vnStr(), kh, keyMask: ev.keyMask, act: 'HET_PHIEN',
       actor: info.via === 'admin-scan' ? 'Máy chủ (quét trang admin)' : 'Plugin gọi lại',
       result: auto ? 'Ghi nhận + đã duyệt tự động' : 'Ghi nhận — CHỜ DUYỆT',
-      detail: 'Mất kết nối ≥ ' + LC.SESSION_MINUTES + ' phút (' + fmtDur(ev.offlineMs) + ') — hết phiên ~' + msVN(info.expiredAt)});
+      detail: 'Mất kết nối ' + fmtDur(ev.offlineMs) + ' (≥ ' + lapseLabel() + ') — hết phiên ~' + msVN(info.expiredAt)});
     if(auto){
       logPush(st, {at: C.vnStr(), kh, keyMask: ev.keyMask, act: 'DUYET_TUDONG',
         actor: 'Tự động', result: 'Cho tiếp tục dùng VIP', detail: 'Chế độ tự động duyệt đang BẬT'});
@@ -172,7 +182,7 @@ function latestOpenEvent(st, kh){
 /* ---------- chạm phiên từ activate/heartbeat (GIỚI HẠ NHỊP GHI) ----------
    Gọi SAU khi activate/heartbeat thành công. Tự mở withState riêng:
    - cập nhật mốc liên lạc lic.vipRenewAt (≤ 1 lần / TOUCH_MS);
-   - nếu mốc CŨ đã quá hạn vé → ghi nhận sự kiện hết phiên (duyệt tự động
+   - nếu mốc CŨ đã quá ngưỡng 1 ngày (LAPSE_MS) → ghi nhận sự kiện hết phiên (duyệt tự động
      hoặc đưa vào hàng chờ theo chế độ);
    - key đang CHỜ DUYỆT/BỊ TỪ CHỐI mà gọi lại → cập nhật "đã gọi lại" trên
      sự kiện (throttle 60s) để Owner thấy khách đang đợi;
@@ -199,8 +209,8 @@ async function pluginTouch(nid, hwid, via){
       const fresh = prev && now - prev < TOUCH_MS;
       const backDue2 = !!(open && now - (open.lastBackAt || 0) > BACK_THROTTLE_MS);
       if(fresh && !backDue2) return;                             /* CAS: instance khác đã ghi, không việc phải làm */
-      if(prev && now - prev > SESSION_MS + SLACK_MS){
-        registerLapse(st, lic, {kh, expiredAt: prev + SESSION_MS, detectedAt: now, via, hwid});
+      if(prev && now - prev > LAPSE_MS + SLACK_MS){
+        registerLapse(st, lic, {kh, expiredAt: prev + LAPSE_MS, detectedAt: now, via, hwid});
       }else if(open && backDue2){
         /* hết phiên đã ghi trước đó, khách lại gọi → cập nhật "đã gọi lại" (không sinh trùng) */
         registerLapse(st, lic, {kh, expiredAt: open.expiredAt, detectedAt: now, via, hwid});
@@ -221,8 +231,8 @@ function scanLapses(st, via){
   for(const lic of (st.licenses || [])){
     if(!isVipLic(lic) || lic.revoked === true || lic.v1Status === 'revoked') continue;
     const prev = Number(lic.vipRenewAt || 0);
-    if(!prev || now - prev <= SESSION_MS + SLACK_MS) continue;
-    const r = registerLapse(st, lic, {kh: khOf(lic), expiredAt: prev + SESSION_MS, detectedAt: now, via, hwid: lic.serverId || lic.fingerprint || ''});
+    if(!prev || now - prev <= LAPSE_MS + SLACK_MS) continue;
+    const r = registerLapse(st, lic, {kh: khOf(lic), expiredAt: prev + LAPSE_MS, detectedAt: now, via, hwid: lic.serverId || lic.fingerprint || ''});
     if(r && r.created) created++;
     ensureServerNames(lic);
   }
@@ -260,8 +270,8 @@ function fmtDur(ms){
 }
 
 module.exports = {
-  sessionMinutes, touchMs, getMode, keyMaskOf, khOf, isVipLic, buyerOf,
+  sessionMinutes, lapseHours, lapseLabel, touchMs, getMode, keyMaskOf, khOf, isVipLic, buyerOf,
   nextServerName, ensureServerNames, logPush, registerLapse, pluginTouch,
   scanLapses, gateFor, latestOpenEvent, msVN, fmtDur,
-  SESSION_MS, SLACK_MS, TOUCH_MS, EVENTS_CAP, LOG_CAP,
+  SESSION_MS, LAPSE_MS, LAPSE_HOURS, SLACK_MS, TOUCH_MS, EVENTS_CAP, LOG_CAP,
 };

@@ -646,6 +646,7 @@ module.exports = async (req, res) => {
           });
         });
         return {out: {ok: true, mode: VA.getMode(st), scanned, sessionMinutes: VA.sessionMinutes(),
+          lapseHours: VA.lapseHours(), lapseLabel: VA.lapseLabel(),
           pending: eventsOut.filter(e => e.status === 'pending').length,
           events: eventsOut, log,
           note: 'Kho chỉ lưu HASH khóa — cột key đầy đủ phân giải từ sổ license lúc đọc, chỉ hiện trong khu quản trị.'}};

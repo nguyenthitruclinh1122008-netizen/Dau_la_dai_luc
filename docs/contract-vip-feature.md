@@ -125,9 +125,12 @@ trong plugin (biến nào, công thức gì, lệnh thực thi dạng nào) đ�
 
 ## 7. Duyệt phiên VIP hết hạn (bổ sung 30/11/2026)
 
-Khi 1 key **mất kết nối ≥ tuổi vé** (`SESSION_MINUTES`, mặc định 30 phút — plugin không
-gọi heartbeat/activate kịp), hệ thống ghi nhận sự kiện **"hết phiên VIP"** vào hàng chờ
-duyệt trên trang admin `#/a/vip-approve`. Hai chế độ (1 nút bật/tắt):
+Khi 1 key **mất kết nối ≥ 1 NGÀY (24 giờ)** (`VIP_LAPSE_HOURS`, mặc định 24 — plugin không
+gọi heartbeat/activate kịp trong 24 giờ), hệ thống ghi nhận sự kiện **"hết phiên VIP"** vào
+hàng chờ duyệt trên trang admin `#/a/vip-approve`. Vé ngắn hạn plugin vẫn sống
+`SESSION_MINUTES` (30 phút) như cũ — đó là nhịp giao thức activate/heartbeat, KHÔNG dùng để
+quyết định vào hàng chờ: mất mạng DƯỚI 1 ngày, khách gọi lại là dùng tiếp VIP bình thường,
+không sinh sự kiện, không cần duyệt. Hai chế độ (1 nút bật/tắt):
 
 | Chế độ | Hành vi khi key hết phiên |
 | --- | --- |
