@@ -104,7 +104,11 @@ module.exports = async (req, res) => {
            (vipUseLog chỉ lưu HASH khóa 'kh' từ vé — không lưu key thật) */
         vipFeatures: settings.vipFeatures || {},
         vipUseLog: (settings.vipUseLog || []).slice(-150),
-        vipLog: settings.vipLog || []
+        vipLog: settings.vipLog || [],
+        /* A25 (30/11): duyệt phiên VIP hết hạn — chế độ + số key đang chờ (chi tiết trang
+           #/a/vip-approve tự gọi act=vip-approve-get để luôn tươi) */
+        vipApproveMode: settings.vipApproveMode === 'manual' ? 'manual' : 'auto',
+        vipApprovePending: (settings.vipApproveEvents || []).filter(e => e.status === 'pending').length
       };
     }
     C.json(res, 200, data);

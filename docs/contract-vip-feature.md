@@ -122,3 +122,45 @@ trong plugin (biến nào, công thức gì, lệnh thực thi dạng nào) đ�
 - Test tải: chạy giả lập nhiều request đồng thời trên preview (không đụng production) —
   báo cáo RPS, độ trễ p50/p95/p99, số 429, chứng minh pool tái sử dụng kết nối.
 - Kết quả đính kèm báo cáo phát hành; production chỉ bật khi Owner duyệt.
+
+## 7. Duyệt phiên VIP hết hạn (bổ sung 30/11/2026)
+
+Khi 1 key **mất kết nối ≥ tuổi vé** (`SESSION_MINUTES`, mặc định 30 phút — plugin không
+gọi heartbeat/activate kịp), hệ thống ghi nhận sự kiện **"hết phiên VIP"** vào hàng chờ
+duyệt trên trang admin `#/a/vip-approve`. Hai chế độ (1 nút bật/tắt):
+
+| Chế độ | Hành vi khi key hết phiên |
+| --- | --- |
+| **TỰ ĐỘNG** (mặc định) | Hệ thống tự "Cho tiếp tục" ngay — key dùng tiếp VIP như bình thường; sự kiện + quyết định vẫn ghi đủ nhật ký |
+| **DUYỆT TAY** | Mọi lệnh `vip-use` của key trả `{ok:false, reason:"PHIEN_CHO_DUYET", msg}` cho đến khi admin bấm **"Cho tiếp tục"** (mở lại) hoặc **"Từ chối"**; key đã bị từ chối trả `VIP_DA_TU_CHOI` |
+
+Plugin cần biết: 2 lý do mới `PHIEN_CHO_DUYET` / `VIP_DA_TU_CHOI` là **từ chối LOGIC**
+(HTTP 200 + `ok:false`) — hiển thị `msg` cho khách (tiếng Việt sẵn) và **KHÔNG tự
+activate lại vòng lặp** nhanh hơn 60s cho cùng lý do này; vé vẫn hợp lệ, khi chủ shop
+duyệt xong thì lệnh tiếp theo đi bình thường (không cần activate lại).
+
+Chi tiết kỹ thuật bên web (minh bạch cho Owner):
+
+- Mốc liên lạc từng key (`vipRenewAt` trên license) cập nhật ở activate/heartbeat, ghi
+  kho tối đa **1 lần / 10 phút / key** (env `VIP_TOUCH_WRITE_MS`) — nhịp plugin vẫn nhẹ.
+- Sự kiện theo **chu kỳ hết phiên**: 1 mốc quá hạn = 1 sự kiện; khách gọi lại nhiều lần
+  chỉ cập nhật "đã gọi lại" (throttle 60s), không sinh sự kiện trùng.
+- Trang admin quét lại mỗi lần mở + mỗi 30 giây: key offline chưa quay lại cũng vào
+  hàng chờ NGAY (không phải đợi khách gọi về).
+- Kho chỉ lưu **HASH khóa (kh) + key đã che** — key đầy đủ được phân giải lúc đọc, chỉ
+  hiện trong khu quản trị. Sự kiện giữ 300 gần nhất, nhật ký giữ 500 gần nhất.
+- Bật chế độ TỰ ĐỘNG sẽ **tự duyệt toàn bộ sự kiện đang chờ** (ghi rõ từng dòng nhật ký).
+
+## 8. Đổi IP hosting — bổ sung 30/11/2026
+
+1. **Tên server tự động**: mỗi lần plugin kích hoạt trên hosting mới, server được đặt
+   tên `"Server N"` (N = số tên đã dùng + 1) — không ai phải đặt tay; tên hiển thị cùng
+   IP đầy đủ trong trang Đổi IP hosting + trong vé/lookup.
+2. **Tìm kiếm nhanh**: trang `#/a/key-ip` có ô tìm kiếm lọc tức thì theo tên hosting, IP,
+   key hoặc chủ key (danh sách dạng thẻ dọc).
+3. **Đổi hosting KHÔNG GIỚI HẠN từng key** (`key-ip-unlimited`): khi bật, key được tự
+   activate trên hosting mới **bao nhiêu lần cũng được** (bỏ qua `DOI_MAY_HET_LUOT`);
+   mỗi lần tự chuyển, bind cũ **tự bị thu hồi** (giống admin đổi IP — server cũ không
+   đoạt bind ngược) và ghi vào lịch sử `self-rebind`. Tắt cờ → trở về giới hạn thường.
+4. **Ví khách kiểu shop acc**: số dư ví của chủ key hiển thị nổi bật (vàng) ở đầu trang
+   và trên từng thẻ key.

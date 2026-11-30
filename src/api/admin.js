@@ -4,6 +4,7 @@ const C = require('./_lib/core.js');
 const A = require('./_lib/api.js');
 const O = require('./_lib/ops.js');
 const LC = require('./_lib/license-contract.js');   /* A23: keyHash/maskKey/REBIND_LIMIT cho tra cứu + đổi IP hosting */
+const VA = require('./_lib/vip-approve.js');        /* A25 (30/11): duyệt phiên VIP hết hạn + tên server tự động */
 
 module.exports = async (req, res) => {
   if(req.method !== 'POST') return C.fail(res, 405, 'Chỉ hỗ trợ POST.');
@@ -452,12 +453,16 @@ module.exports = async (req, res) => {
           package: lic.package || lic.tierLabel || 'License',
           expires: lic.expires || null,
           currentIp: String(lic.serverId || lic.fingerprint || ''),
-          servers: (lic.servers || []).map(s => ({ip: s.ip, lastSeen: s.lastSeen || ''})),
+          servers: (lic.servers || []).map(s => ({ip: s.ip, name: s.name || '', lastSeen: s.lastSeen || ''})),
           blockedIps: (lic.blockedIps || []).map(b => ({ip: b.ip, blockedAt: b.blockedAt || '', blockedBy: b.blockedBy || ''})),
           ipChanges: (lic.ipChanges || []).map(c => ({act: c.act, oldIp: c.oldIp, newIp: c.newIp, at: c.at, by: c.by})),
           serverChanges: ch,
           rebindLimit: LC.REBIND_LIMIT,
           serverChangedAt: lic.serverChangedAt || '',
+          unlimitedServerChange: !!lic.unlimitedServerChange,
+          buyerBalance: (() => { const u = lic.userId ? (st.users || []).find(x => x.id === lic.userId) : null; return u ? Number(u.balance || 0) : null; })(),
+          vipRenewAt: Number(lic.vipRenewAt || 0),
+          sessionMinutes: LC.SESSION_MINUTES,
           revoked: lic.revoked === true || lic.v1Status === 'revoked'
         }}};
       }
@@ -489,6 +494,11 @@ module.exports = async (req, res) => {
         lic.fingerprint = newIp;
         lic.serverChangedAt = new Date().toISOString();
         lic.serverChanges = LC.REBIND_LIMIT;   /* đốt hết lượt trong cửa sổ 30 ngày — server cũ không đoạt bind ngược */
+        /* A25 (30/11): server mới vào danh sách NGAY với TÊN TỰ ĐỘNG "Server N" — Owner thấy tên + IP đầy đủ
+           không phải đợi khách activate; khi plugin activate trên IP này sẽ không trùng (some phía dưới). */
+        lic.servers = Array.isArray(lic.servers) ? lic.servers : [];
+        if(!lic.servers.some(s => s && s.ip === newIp)) lic.servers.push({ip: newIp, name: VA.nextServerName(lic), lastSeen: now});
+        VA.ensureServerNames(lic);
         const oldShow = curIp || '(chưa bind)';
         lic.ipChanges = Array.isArray(lic.ipChanges) ? lic.ipChanges : [];
         lic.ipChanges.unshift({act: 'rebind', oldIp: oldShow, newIp, at: now, by: me.username});
@@ -528,6 +538,40 @@ module.exports = async (req, res) => {
           oldIp: ip, newIp: '(mở khóa)', note: 'mở khóa IP bị thu hồi'});
         if(S.ipChangeLog.length > 200) S.ipChangeLog.length = 200;
         return {out: {ok: true, msg: '🔓 Đã mở khóa ' + ip + ' cho ' + LC.maskKey(lic.key || kraw) + ' — server này activate lại được như máy mới. Lưu ý: nếu key đã hết lượt đổi máy trong cửa sổ 30 ngày thì vẫn bị chặn theo cơ chế đổi máy thường (DOI_MAY_HET_LUOT).'}};
+      }
+      /* ---------- A25 (30/11) — CHO PHÉP ĐỔI HOSTING KHÔNG GIỚI HẠN cho 1 key ----------
+         act=key-ip-unlimited {key|nid, on}: bật/tắt cờ unlimitedServerChange trên TỪNG key.
+         Khi BẬT: khách tự activate trên hosting mới BAO NHIÊU LẦN cũng được (bỏ qua khóa
+         1-server/2-lượt-30-ngày) — bind cũ tự bị thu hồi như admin đổi IP (không đoạt bind
+         ngược). Khi TẮT: trở lại giới hạn thường. Ghi đủ nhật ký + báo khách biết. */
+      if(act === 'key-ip-unlimited'){
+        let lic = null, kraw = String(body.key || '').trim().toUpperCase().replace(/\s+/g, '');
+        if(kraw){
+          const h = LC.keyHash(kraw);
+          lic = (st.licenses || []).find(l => (l.key && String(l.key).toUpperCase() === kraw) || (l.keyHash && l.keyHash === h));
+        }else if(body.nid){
+          lic = (st.licenses || []).find(l => Number(l.nid || l.v1Id || 0) === Number(body.nid)) || null;
+          kraw = lic ? (lic.key || (String(lic.keyPrefix || 'DL') + '-****-' + String(lic.keyLast4 || '????'))) : '';
+        }
+        if(!lic) return {out: {ok:false, msg:'Không tìm thấy key này trong hệ thống — kiểm tra lại key (hoặc bấm chọn key từ danh sách bên trên).'}};
+        const on = body.on !== false && body.on !== 'false';
+        if(!!lic.unlimitedServerChange === on) return {out: {ok:false, msg: on ? 'Key này ĐANG ở chế độ đổi hosting không giới hạn rồi.' : 'Key này CHƯA bật đổi hosting không giới hạn (đang ở giới hạn thường 2 lần/30 ngày).'}};
+        lic.unlimitedServerChange = on;
+        lic.ipChanges = Array.isArray(lic.ipChanges) ? lic.ipChanges : [];
+        lic.ipChanges.unshift({act: on ? 'unlimited-on' : 'unlimited-off', oldIp: '(cờ đổi hosting)', newIp: on ? 'KHÔNG GIỚI HẠN' : 'về giới hạn thường (' + LC.REBIND_LIMIT + ' lần/30 ngày)', at: now, by: me.username});
+        if(lic.ipChanges.length > 50) lic.ipChanges.length = 50;
+        S.ipChangeLog = S.ipChangeLog || [];
+        S.ipChangeLog.unshift({id: C.uid('IP'), at: now, act: on ? 'unlimited-on' : 'unlimited-off', by: me.username,
+          key: kraw, buyer: licBuyerOf(st, lic), package: lic.package || lic.tierLabel || 'License',
+          oldIp: '(cờ đổi hosting)', newIp: on ? 'ĐỔI HOSTING KHÔNG GIỚI HẠN' : 'TẮT không giới hạn', note: C.cleanStr(body.note, 120)});
+        if(S.ipChangeLog.length > 200) S.ipChangeLog.length = 200;
+        if(on && lic.userId){
+          O.notify(st, lic.userId, 'license', 'Key của bạn được phép đổi hosting không giới hạn',
+            'Quản trị viên đã bật "đổi hosting không giới hạn" cho key ' + LC.maskKey(lic.key || kraw) + ': khi chuyển server, chỉ cần chạy plugin trên máy mới và activate — hệ thống tự chuyển bind + tự thu hồi server cũ, không cần chờ admin đổi IP.');
+        }
+        return {out: {ok: true, msg: on
+          ? '♾ Đã bật ĐỔI HOSTING KHÔNG GIỚI HẠN cho ' + LC.maskKey(lic.key || kraw) + ' (' + licBuyerOf(st, lic) + '): khách tự activate trên hosting mới bao nhiêu lần cũng được — bind cũ tự bị thu hồi, không thể đoạt bind ngược. Đã ghi nhật ký + báo khách biết.'
+          : '↩ Đã TẮT đổi hosting không giới hạn cho ' + LC.maskKey(lic.key || kraw) + ' — key trở về giới hạn thường (' + LC.REBIND_LIMIT + ' lần đổi máy/30 ngày).'}};
       }
       /* ---------- API VIP — cấu hình công thức tính tại server (29/11/2026) ----------
          act=vip-features-get / vip-features-set: sổ cấu hình tính năng VIP mà
@@ -574,6 +618,75 @@ module.exports = async (req, res) => {
       if(act === 'vip-log-clear'){
         S.vipUseLog = [];
         return {out: {ok: true, msg: '🧹 Đã xóa nhật ký dùng tính năng VIP.'}};
+      }
+      /* ---------- A25 (30/11) — DUYỆT PHIÊN VIP HẾT HẠN ----------
+         act=vip-approve-get  : quét key đang mất phiên + trả hàng chờ/nhật ký/chế độ.
+         act=vip-approve-mode {mode:'auto'|'manual'}: 1 nút bật/tắt chế độ TỰ ĐỘNG DUYỆT —
+            bật sẽ tự duyệt toàn bộ sự kiện đang chờ (ghi rõ trong nhật ký).
+         act=vip-approve-decide {id, decision:'approve'|'reject'}: duyệt tay từng key.
+         Kho chỉ lưu HASH + key đã che — key đầy đủ được phân giải lúc ĐỌC (chỉ admin). */
+      if(act === 'vip-approve-get'){
+        const scanned = VA.scanLapses(st, 'admin-scan');
+        const events = (S.vipApproveEvents || []).slice(-200).reverse();
+        const log = (S.vipApproveLog || []).slice(-150).reverse();
+        const byKh = {}, byNid = {};
+        for(const l of (st.licenses || [])){
+          const kh = VA.khOf(l); if(kh && !byKh[kh]) byKh[kh] = l;
+          const n = Number(l.nid || l.v1Id || 0); if(n && !byNid[n]) byNid[n] = l;
+        }
+        const renewGrace = VA.SESSION_MS + VA.TOUCH_MS;
+        const eventsOut = events.map(e => {
+          const l = byKh[e.kh] || byNid[e.nid] || null;
+          return Object.assign({}, e, {
+            keyFull: l ? (l.key || VA.keyMaskOf(l)) : '',
+            package: l ? (l.package || l.tierLabel || 'License') : '',
+            expires: l ? (l.expires || null) : null,
+            currentIp: l ? String(l.serverId || l.fingerprint || '') : '',
+            online: !!(l && Number(l.vipRenewAt || 0) && Date.now() - Number(l.vipRenewAt) < renewGrace),
+          });
+        });
+        return {out: {ok: true, mode: VA.getMode(st), scanned, sessionMinutes: VA.sessionMinutes(),
+          pending: eventsOut.filter(e => e.status === 'pending').length,
+          events: eventsOut, log,
+          note: 'Kho chỉ lưu HASH khóa — cột key đầy đủ phân giải từ sổ license lúc đọc, chỉ hiện trong khu quản trị.'}};
+      }
+      if(act === 'vip-approve-mode'){
+        const mode = String(body.mode || '') === 'manual' ? 'manual' : 'auto';
+        const prev = VA.getMode(st);
+        let autoN = 0;
+        if(mode === 'auto' && prev !== 'auto'){
+          for(const ev of (S.vipApproveEvents || [])) if(ev.status === 'pending'){
+            ev.status = 'approved'; ev.decidedAt = Date.now(); ev.decidedBy = 'Tự động (bật chế độ tự duyệt)'; ev.decision = 'auto'; autoN++;
+            VA.logPush(st, {at: now, kh: ev.kh, keyMask: ev.keyMask, act: 'DUYET_TUDONG',
+              actor: 'Tự động (bật chế độ)', result: 'Cho tiếp tục dùng VIP', detail: 'Bật chế độ tự động duyệt — duyệt toàn bộ hàng chờ'});
+          }
+        }
+        S.vipApproveMode = mode;
+        VA.logPush(st, {at: now, kh: '', keyMask: '', act: 'DOI_CHE_DO', actor: me.username,
+          result: mode === 'auto' ? 'BẬT chế độ tự động duyệt' : 'TẮT tự động duyệt — duyệt tay từng key',
+          detail: autoN ? ('Tự duyệt ngay ' + autoN + ' sự kiện đang chờ') : ''});
+        return {out: {ok: true, mode, autoN, msg: mode === 'auto'
+          ? '⚡ Đã BẬT chế độ TỰ ĐỘNG DUYỆT' + (autoN ? ' — duyệt ngay ' + autoN + ' key đang chờ' : '') + '. Khi key hết phiên VIP (mất mạng), hệ thống tự cho dùng tiếp VIP, KHÔNG cần bạn duyệt tay. Mọi việc vẫn ghi đủ nhật ký.'
+          : '🛑 Đã TẮT tự động duyệt. Từ giờ MỖI key hết phiên VIP sẽ nằm ở hàng chờ — phải bấm "Cho tiếp tục" hoặc "Từ chối" trong trang này thì khách mới dùng lại được tính năng VIP.'}};
+      }
+      if(act === 'vip-approve-decide'){
+        const id = C.cleanStr(body.id, 30);
+        const dec = String(body.decision || '');
+        if(!['approve', 'reject'].includes(dec)) return {out: {ok:false, msg:'Quyết định không hợp lệ (approve/reject).'}};
+        const events = S.vipApproveEvents = Array.isArray(S.vipApproveEvents) ? S.vipApproveEvents : [];
+        const ev = events.find(e => e.id === id);
+        if(!ev) return {out: {ok:false, msg:'Không tìm thấy sự kiện (có thể đã vượt quá 300 sự kiện gần nhất được giữ).'}};
+        if(ev.status === 'pending' || (ev.status === 'rejected' && dec === 'approve')){
+          ev.status = dec === 'approve' ? 'approved' : 'rejected';
+          ev.decidedAt = Date.now(); ev.decidedBy = me.username; ev.decision = 'manual';
+          VA.logPush(st, {at: now, kh: ev.kh, keyMask: ev.keyMask, act: dec === 'approve' ? 'DUYET_TAY' : 'TU_CHOI',
+            actor: me.username, result: dec === 'approve' ? 'Cho tiếp tục dùng VIP' : 'Chặn dùng tính năng VIP',
+            detail: 'Duyệt tay tại trang admin' + (ev.hwid ? ' — IP/server: ' + ev.hwid : '')});
+          return {out: {ok: true, status: ev.status, msg: dec === 'approve'
+            ? '✅ Đã CHO TIẾP TỤC dùng VIP cho ' + (ev.keyMask || 'key') + ' — khách dùng lại tính năng VIP ngay (trong ~5 giây cache).'
+            : '⛔ Đã TỪ CHỐI ' + (ev.keyMask || 'key') + ' — mọi lệnh dùng tính năng VIP của key này sẽ bị chặn (PHIEN/VIP_DA_TU_CHOI) cho đến khi bạn bấm "Cho tiếp tục".'}};
+        }
+        return {out: {ok:false, msg:'Sự kiện này đã "' + (ev.status === 'approved' ? 'được duyệt' : 'bị từ chối') + '" bởi ' + (ev.decidedBy || '—') + ' — không đổi được theo hướng này.'}};
       }
       if(act === 'bank'){
         S.bank = {bin: C.cleanStr(body.bin, 6).replace(/\D/g,''), account: C.cleanStr(body.account, 20).replace(/\s/g,''),

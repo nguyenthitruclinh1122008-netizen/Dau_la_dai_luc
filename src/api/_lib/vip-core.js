@@ -14,6 +14,7 @@
 'use strict';
 const C = require('./core.js');
 const LC = require('./license-contract.js');
+const VA = require('./vip-approve.js');   /* 30/11: cổng duyệt phiên VIP hết hạn */
 
 /* ---------- cấu hình hiệu năng (env đè được) ---------- */
 function numEnv(name, min, max, def){
@@ -157,11 +158,17 @@ function verdict(res, t0, kh, feature, hwid, reason, extra){
 function handleHealth(res){
   let pool = null;
   try{ if(C.pg && C.pg.poolStats) pool = C.pg.poolStats(); }catch(_){}
+  /* 30/11: số liệu duyệt phiên VIP (chế độ + hàng chờ) từ CACHE — giám sát không đụng DB */
+  let approve = null;
+  try{
+    const S = (CACHE.st && CACHE.st.settings) || {};
+    approve = {mode: VA.getMode(CACHE.st || {}), pending: (S.vipApproveEvents || []).filter(e => e.status === 'pending').length};
+  }catch(_){}
   return C.json(res, 200, {ok: true, via: 'vip-health', ts: Date.now(),
     cache: {ready: !!CACHE.st, ageMs: CACHE.st ? Date.now() - CACHE.at : -1, reads: CACHE.reads,
             misses: CACHE.misses, errors: CACHE.errors},
     shed: {perSec: CFG.shedPerSec, window: shedLoad()},
-    pool, logBuffered: LOGBUF.length, cmdTtlMs: CFG.cmdTtlMs});
+    pool, logBuffered: LOGBUF.length, cmdTtlMs: CFG.cmdTtlMs, approve});
 }
 async function handleUse(req, res){
   const t0 = Date.now();
@@ -225,6 +232,12 @@ async function handleUse(req, res){
       const expS = s.e;
       if(expS && expS !== LC.LIFETIME && LC.isExpired(expS)) return verdict(res, t0, kh, feature, hwid, 'KEY_HET_HAN');
     }
+
+    /* (3c) DUYỆT PHIÊN VIP (30/11): key vừa mất phiên (mất mạng ≥ tuổi vé) mà chưa
+       được duyệt tiếp → chặn với lý do riêng. Kiểm tra RẺ — lọc mảng trong bộ nhớ trên
+       state đã cache, không đụng DB. Chế độ TỰ ĐỘNG duyệt sẵn nên cổng không chặn gì. */
+    const gate = VA.gateFor(st, kh);
+    if(gate) return verdict(res, t0, kh, feature, hwid, gate.reason, {msg: gate.msg, evId: gate.evId});
 
     /* (4) cooldown riêng theo key+tính năng */
     const cooldownMs = Math.max(0, Number(feat.cooldownMs) || 0);
