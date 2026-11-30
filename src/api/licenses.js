@@ -1,12 +1,18 @@
 /* /api/licenses — tra cứu key công khai + BỘ HỢP ĐỒNG PLUGIN PREMIUM
    ---------------------------------------------------------------------
-   26/11/2026 — nhánh web-v2-promote: Vercel Hobby chỉ cho 12 serverless
+   29/11/2026 — nhánh feat/vip-api: ban đầu đặt /api/vip riêng nhưng Vercel Hobby chặn
    functions (file này đã là 1 trong 12). Ba đường plugin của web chính
    vì vậy được REWRITE về đúng file này qua src/vercel.json:
 
      /api/license/activate   → /api/licenses?via=activate
      /api/license/heartbeat  → /api/licenses?via=heartbeat
      /api/verify-key         → /api/licenses?via=verifykey
+
+   29/11/2026 — API VIP (khách dùng tính năng VIP → lệnh đã ký): do giới hạn
+   12 functions KHÔNG thể thêm file mới, gắn vào ĐÂY qua:
+     POST /api/licenses?via=vip-use     (lệnh đã ký, hạn vài giây, gắn máy chủ)
+     GET  /api/licenses?via=vip-health  (số liệu pool/cache/chặn tải — giám sát)
+   Chi tiết hợp đồng: docs/contract-vip-feature.md — thuật toán ở _lib/vip-core.js.
 
   Plugin KHÔNG cần build lại: path, body, mã lý do, cấu trúc vé ký
    (Ed25519 + RSA-2048) đều GIỐNG HỆT web chính — thuật toán nằm ở
@@ -20,10 +26,13 @@
 const C = require('./_lib/core.js');
 const O = require('./_lib/ops.js');
 const LC = require('./_lib/license-contract.js');
+const VA = require('./_lib/vip-approve.js');   /* 30/11: theo dõi phiên VIP + duyệt hết phiên + tên server tự động */
 
 module.exports = async (req, res) => {
   const via = String(C.qOf(req).via || '');
   try{
+    if(via === 'vip-use') return await require('./_lib/vip-core.js').handleUse(req, res);
+    if(via === 'vip-health') return require('./_lib/vip-core.js').handleHealth(res);
     if(via === 'activate') return await handleActivate(req, res);
     if(via === 'heartbeat') return await handleHeartbeat(req, res);
     if(via === 'verifykey') return await handleVerifyKey(req, res);
@@ -195,8 +204,10 @@ async function handleActivate(req, res){
   const changedAt0 = lic0 && lic0.serverChangedAt ? new Date(lic0.serverChangedAt) : null;
   let changes0 = lic0 ? Number(lic0.serverChanges || 0) : 0;
   if(changedAt0 && Date.now() - changedAt0.getTime() > 30 * 24 * 3600e3) changes0 = 0;
-  /* đổi máy quá lượt → TỪ CHỐI TRƯỚC, không ghi gì (đúng v1) */
-  if(lic0 && !isMaster && bound0 && bound0 !== hwid && changes0 >= LC.REBIND_LIMIT){
+  /* đổi máy quá lượt → TỪ CHỐI TRƯỚC, không ghi gì (đúng v1).
+     A25 (30/11): key được admin bật "ĐỔI HOSTING KHÔNG GIỚI HẠN" (unlimitedServerChange)
+     bỏ qua giới hạn này — khách đổi server hợp lệ nhiều lần không cần admin đổi IP tay. */
+  if(lic0 && !isMaster && !lic0.unlimitedServerChange && bound0 && bound0 !== hwid && changes0 >= LC.REBIND_LIMIT){
     return C.json(res, 200, {ok: false, reason: 'DOI_MAY_HET_LUOT', detail: 'Da doi ' + changes0 + '/' + LC.REBIND_LIMIT + ' lan trong 30 ngay'});
   }
   const needBind = !!lic0 && !isMaster && !bound0;
@@ -219,20 +230,34 @@ async function handleActivate(req, res){
       if(!b2){
         l2.serverId = hwid; l2.serverChangedAt = new Date().toISOString(); l2.serverChanges = 0;
         if(!l2.fingerprint) l2.fingerprint = hwid;
-      }else if(b2 !== hwid && ch2 < LC.REBIND_LIMIT){
+      }else if(b2 !== hwid && (ch2 < LC.REBIND_LIMIT || l2.unlimitedServerChange)){
+        /* A25 (30/11): key KHÔNG GIỚI HẠN tự đổi hosting → tự thu hồi bind cũ y như admin
+           đổi IP (server cũ bị chặn vĩnh viễn, không thể đoạt bind ngược), không đếm lượt. */
+        if(l2.unlimitedServerChange){
+          l2.blockedIps = Array.isArray(l2.blockedIps) ? l2.blockedIps : [];
+          if(!l2.blockedIps.some(b => b && b.ip === b2)) l2.blockedIps.push({ip: b2, blockedAt: C.vnStr(), blockedBy: 'tự động (đổi hosting không giới hạn)'});
+          l2.ipChanges = Array.isArray(l2.ipChanges) ? l2.ipChanges : [];
+          l2.ipChanges.unshift({act: 'self-rebind', oldIp: b2, newIp: hwid, at: C.vnStr(), by: 'khách (key không giới hạn)'});
+          if(l2.ipChanges.length > 50) l2.ipChanges.length = 50;
+        }
         l2.serverId = hwid; l2.serverChangedAt = new Date().toISOString(); l2.serverChanges = ch2 + 1; l2.fingerprint = hwid;
       }
       const nid = ensureNid(st, l2);
       const wm = LC.wmForLicense(nid);
       if(Number(l2.wm || 0) !== wm) l2.wm = wm;
-      /* hiển thị v2: danh sách server đang bind */
+      /* hiển thị v2: danh sách server đang bind — A25 (30/11) đặt tên TỰ ĐỘNG "Server N"
+         theo số tên đã dùng, khách/admin không phải đặt tay */
       l2.servers = Array.isArray(l2.servers) ? l2.servers : [];
-      if(!l2.servers.some(s => s.ip === hwid)) l2.servers.push({ip: hwid, lastSeen: C.vnStr()});
+      if(!l2.servers.some(s => s.ip === hwid)) l2.servers.push({ip: hwid, name: VA.nextServerName(l2), lastSeen: C.vnStr()});
       l2.lastSeenAt = C.vnStr();
       lic = l2; expiry = licExpiry(l2) || LC.LIFETIME;
       lifetime = isMaster || expiry === LC.LIFETIME;
     });
   }
+  /* A25 (30/11) — THEO DÕI PHIÊN VIP: cập nhật mốc liên lạc (throttle ≤1 lần/10 phút) —
+     nếu lần liên lạc TRƯỚC đã quá hạn vé (mất mạng ≥ SESSION_MINUTES phút) thì ghi sự
+     kiện "hết phiên" vào hàng chờ duyệt (tự duyệt nếu chế độ TỰ ĐỘNG đang bật). */
+  if(lic && !isMaster){ await VA.pluginTouch(Number(lic.nid) || Number(lic.v1Id) || 0, hwid, 'plugin-callback'); }
   const licId = lic && !isMaster ? (Number(lic.nid) || Number(lic.v1Id) || ensureNidSync(lic)) : 0;
   const buyer = lic ? licBuyer(st0, lic) : 'Chủ Shop';
   const wm = licId > 0 ? LC.wmForLicense(licId) : 0;
@@ -364,6 +389,9 @@ async function handleHeartbeat(req, res){
     w: s.w,
     v: 3,
   });
+  /* A25 (30/11) — heartbeat thành công cũng là 1 lần liên lạc: cập nhật mốc phiên
+     (throttle ghi — kho chỉ chạm tối đa 1 lần/10 phút cho mỗi key). */
+  if(s.l > 0){ await VA.pluginTouch(s.l, hwid, 'plugin-callback'); }
   /* v3.2 — bc = hash BUILD class license; plugin re-hash runtime và so ngầm */
   const bc = LC.licenseClassHashes();
   const resp = {

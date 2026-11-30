@@ -76,6 +76,31 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.86rem;min-width:520px}
 .badge{display:inline-block;font-size:.74rem;font-weight:700;border-radius:12px;padding:2px 9px;white-space:nowrap}
 .b-ok{background:#3ec9a725;color:var(--teal);border:1px solid #3ec9a766}
 .b-warn{background:#f5a52422;color:var(--warn);border:1px solid #f5a52466}
+/* ---- A25 (30/11): thẻ dọc cho trang Duyệt phiên VIP + Danh sách key hosting ----
+   Nút TO (≥52px) dễ bấm bằng ngón tay, thẻ dọc không tràn ngang trên điện thoại */
+.vap-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.vap-card.vap-pending{border-color:#f5a52466;box-shadow:0 0 0 1px #f5a52422}
+.vap-card.vap-rejected{border-color:#e5484d55}
+.vap-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.vap-title{font-weight:800;font-size:.95rem;word-break:break-all}
+.vap-rows{display:flex;flex-direction:column;gap:3px;font-size:.85rem}
+.vap-row{display:flex;justify-content:space-between;gap:12px}
+.vap-row .k{color:var(--mut);white-space:nowrap;flex:0 0 auto}
+.vap-row .v{text-align:right;word-break:break-all;min-width:0}
+.vap-btns{display:flex;gap:10px;margin-top:12px}
+.vap-btns .btn{flex:1;min-height:52px;font-size:1rem;font-weight:800;border-radius:12px;white-space:normal;line-height:1.25}
+@media(max-width:640px){.vap-btns{flex-direction:column}}
+.vap-big{font-size:1.45rem;font-weight:900;letter-spacing:.3px}
+.vap-logrow{border-bottom:1px dashed var(--line);padding:7px 2px;font-size:.82rem}
+.vap-logrow:last-child{border-bottom:0}
+/* ---- A25: ví khách kiểu shop bán acc Free Fire — số dư vàng nổi bật ---- */
+.ff-wallet{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#141b38,#2a1c4e 55%,#45276b);border:1px solid #f5c54255;border-radius:14px;padding:14px 16px;margin:12px 0;flex-wrap:wrap}
+.ff-coin{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#ffe98a,#f5b921 62%,#c98a00);display:flex;align-items:center;justify-content:center;font-size:1.35rem;flex:0 0 auto;box-shadow:0 3px 12px #00000066}
+.ff-wallet .ff-amt{font-size:1.7rem;font-weight:900;color:#ffd75e;text-shadow:0 2px 10px #00000099;letter-spacing:.5px;line-height:1.1}
+.ff-wallet .ff-user{font-weight:800;color:#fff}
+.ff-wallet .ff-sub{font-size:.78rem;color:#c9b8ff}
+/* danh sách key hosting: ô tìm kiếm to + thẻ dọc */
+.a23-search{width:100%;min-height:48px;font-size:1rem;border-radius:12px;padding:10px 14px}
 .b-err{background:#e5484d25;color:#ff8589;border:1px solid #e5484d66}
 .b-info{background:#5aa7ff22;color:var(--blue);border:1px solid #5aa7ff66}
 .b-mut{background:#93a0c220;color:var(--mut);border:1px solid #93a0c244}
@@ -2650,7 +2675,7 @@ function buildNav(){
     ]));
     if(adminOK()){
       d.push(gsec('👥 Người dùng', [['#/a/users', '👤 Người dùng'], ['#/a/credit', '💰 Cấp tiền'], ['#/a/referrals', '🤝 Giới thiệu']]));
-      d.push(gsec('🔑 Key bản quyền', [['#/a/pricing', '🪜 Mốc gói & giá'], ['#/a/jar', '📤 Tải lên bản cập nhật'], ['#/a/grant-vip', '⬆⬇ Nâng/hạ cấp VIP'], ['#/a/mint-key', '🔑 Tạo key'], ['#/a/key-ip', '🌐 Đổi IP hosting'], ['#/a/plugins', '📦 Sản phẩm']]));
+      d.push(gsec('🔑 Key bản quyền', [['#/a/pricing', '🪜 Mốc gói & giá'], ['#/a/jar', '📤 Tải lên bản cập nhật'], ['#/a/grant-vip', '⬆⬇ Nâng/hạ cấp VIP'], ['#/a/mint-key', '🔑 Tạo key'], ['#/a/vip-approve', '✅ Duyệt phiên VIP' + ((S.admin && S.admin.vipApprovePending) ? ' <span class="badge b-warn">' + S.admin.vipApprovePending + '</span>' : '')], ['#/a/key-ip', '🌐 Đổi IP hosting'], ['#/a/plugins', '📦 Sản phẩm']]));
       d.push(gsec('💰 Tài chính', [['#/a/orders', '🧾 Đơn hàng'], ['#/a/deposits', '💳 Duyệt nạp tiền'], ['#/a/coupons', '🏷 Mã giảm giá'], ['#/a/topup-rates', '📉 Chiết khấu'], ['#/a/bank', '🏦 Ngân hàng'], ['#/a/stats', '📊 Thống kê']]));
       d.push(gsec('📣 Nội dung', [['#/a/broadcast', '📢 Gửi thông báo'], ['#/a/changelog', '📜 Quản lý cập nhật'], ['#/a/reviews', '⭐ Đánh giá'], ['#/a/tickets', '🎫 Phiếu hỗ trợ']]));
       d.push(gsec('⚙ Hệ thống', [['#/a/dashboard', '📈 Tổng quan'], ['#/a/serverstats', '🖥 Máy chủ'], ['#/a/backup', '💾 Sao lưu'], ['#/a/export', '📤 Xuất dữ liệu']]));
@@ -2838,7 +2863,8 @@ ROUTES['#/home'] = { title:'Trang chủ', html(){
         ['A18','Thống kê doanh thu','#/a/stats',1],
         ['A19','Tài khoản nhận tiền (QR)','#/a/bank',1],
         ['A11','Cấp tiền trực tiếp vào ví','#/a/credit',1],
-        ['A23','Đổi IP hosting cho key','#/a/key-ip',1]
+        ['A23','Đổi IP hosting cho key','#/a/key-ip',1],
+        ['A25','Duyệt phiên VIP hết hạn','#/a/vip-approve',1]
       ].filter(f=>!f[3] || isAdmin())  /* 28/11: các mục quản trị (A1/A11/A14–A19) chỉ hiện khi đã đăng nhập đúng tài khoản admin — khách & thành viên thường không thấy */.map(f=>{
         const href = logged ? f[2] : ('#/login?next=' + encodeURIComponent(f[2]));
         return `<a href="${href}" style="display:block;border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:8px 10px;text-decoration:none"><b style="color:#f0b642">${f[1]}</b>${f[3]?' <span class="badge b-warn">quản trị</span>':''}</a>`;
@@ -4085,6 +4111,7 @@ const AGROUPS = [
     ['#/a/grant-vip', '⬆⬇ Nâng/hạ cấp VIP', 'Nâng lên VIP hoặc hạ về FREE — ghi nhật ký đầy đủ'],
     ['#/a/mint-key', '🔑 Tạo key thủ công', 'Sinh key gán user hoặc key rời để phát sau'],
     ['#/a/key-ip', '🌐 Đổi IP hosting cho key', 'Khách chuyển server: thu hồi IP cũ, cấp IP mới — lịch sử đầy đủ'],
+    ['#/a/vip-approve', '✅ Duyệt phiên VIP hết hạn', 'Key mất kết nối quá hạn phiên → cho tiếp tục / từ chối — có chế độ tự động duyệt'],
     ['#/a/pricing', 'Mốc thời hạn & giá', 'Sửa số ngày / giá / % giảm của 4 mốc'],
     ['#/a/plugins', 'Quản lý Plugin', 'Thêm/sửa/xóa Plugin, tải lên file']
   ]],
@@ -4646,33 +4673,52 @@ const ipCopyBtn = v => `<button class="btn btn-sm" data-act="copy-key" data-key=
 ROUTES['#/a/key-ip'] = { title:'Đổi IP hosting', admin:true, html(){
   const log = (S.admin||{}).ipChangeLog||[];
   const L = A23_LOOKUP;
+  const FFW = FF_WALLET;
   return `
   <h1 class="pagetitle">🌐 Đổi IP hosting cho key<span class="tagchip">chỉ quản trị</span></h1>
-  <div class="subtitle">Khách chuyển máy chủ (hosting cũ → mới)? Nhập <b>key của khách</b> — web hiện giá trị IP hosting/mã server ĐANG BIND nguyên bản (copy được) → nhập <b>IP hosting MỚI</b> → xác nhận: server cũ bị chặn dùng key VĨNH VIỄN, server mới activate bình thường. Mỗi lần đổi ghi lịch sử đầy đủ: key nào, IP cũ → mới (nguyên bản không rút gọn), lúc nào, admin nào thực hiện.</div>
+  <div class="subtitle">Khách chuyển máy chủ (hosting cũ → mới)? Nhập <b>key của khách</b> — web hiện giá trị IP hosting/mã server ĐANG BIND nguyên bản (copy được) → nhập <b>IP hosting MỚI</b> → xác nhận: server cũ bị chặn dùng key VĨNH VIỄN, server mới activate bình thường. Mỗi lần đổi ghi lịch sử đầy đủ. <b>Mới (30/11):</b> server mới được đặt tên TỰ ĐỘNG "Server 1, Server 2…" — tìm kiếm nhanh theo tên/IP/key bên dưới, và có thể bật <b>đổi hosting KHÔNG GIỚI HẠN</b> cho từng key.</div>
   <div class="warn-call" style="margin-bottom:14px">⚠ Cơ chế phối hợp với Plugin: IP cũ bị đưa vào danh sách CHẶN trên server — server cũ gọi activate/heartbeat đều bị từ chối (<span class="code">KEY_GAN_MAY_KHAC</span>), không thể đoạt bind ngược. Chi tiết hợp đồng 2 bên xem <b>docs/contract-ip-hosting.md</b>.</div>
-  <div class="card"><h3>Bước 1 — Tra cứu key: xem IP hosting đang bind</h3>
+  <div class="ff-wallet" id="ff-wallet">
+    <div class="ff-coin">💰</div>
+    <div style="flex:1;min-width:200px">
+      ${FFW ? `<div class="ff-sub">VÍ KHÁCH — chủ key đang chọn</div>
+      <div><span class="ff-user">${esc(FFW.buyer)}</span> <span class="muted" style="font-size:.8rem">${esc(FFW.keyMask)}</span></div>
+      <div class="ff-amt">${FFW.balance == null ? '<span style="font-size:1.05rem;color:#e8dcff">khách chưa có ví (key rời — chưa gán tài khoản)</span>' : fmtVND(FFW.balance) + '<span style="font-size:.9rem;color:#c9b8ff"> đ</span>'}</div>` : `
+      <div class="ff-sub" style="color:#ffd75e99;font-weight:700">VÍ KHÁCH</div>
+      <div class="ff-amt" style="font-size:1.05rem;color:#e8dcff">Bấm chọn 1 key trong danh sách bên dưới để xem số dư ví của khách</div>`}
+    </div>
+  </div>
+  <div class="card"><h3>📋 Danh sách key &amp; server hosting — tìm kiếm nhanh</h3>
+    <input class="a23-search" id="a23-q" placeholder="🔍 Tìm theo tên hosting (VD: Server 2), IP, key hoặc chủ key…" autocomplete="off" oninput="a23FilterList()">
+    <div id="a23-list">${a23RenderList('')}</div>
+    <p class="muted" style="font-size:.78rem;margin-top:6px">Tên hosting <b>"Server N"</b> do hệ thống đặt TỰ ĐỘNG mỗi khi plugin kích hoạt trên một hosting mới (không cần khách/admin đặt). Nút ♾ = cho phép key này tự đổi hosting KHÔNG GIỚI HẠN số lần (bỏ qua khóa 1-server thường) — dùng khi khách đổi server hợp lệ nhiều lần.</p>
+  </div>
+  <div class="card"><h3>Bước 1 — Tra cứu key: xem tên server + IP hosting đang bind</h3>
     <form data-form="a23-lookup" class="form-inline">
       <div class="form-row" style="flex:3"><label>Key của khách (đầy đủ — premium chỉ lưu băm nên phải gõ đúng từng ký tự)</label><input name="key" required placeholder="Nhập key đầy đủ của khách" style="letter-spacing:1px"></div>
       <button class="btn btn-p">🔍 Tra cứu IP đang bind</button>
     </form>
     ${L ? (L.ok ? `
-    <table class="tbl" style="margin-top:12px"><tbody>
-      <tr><td style="width:280px">Key</td><td><span class="code">${esc(L.lic.keyMask)}</span>${L.lic.keyStoredPlaintext ? '' : ' <span class="muted">(key cũ chỉ lưu băm — sổ lịch sử dùng đúng key bạn vừa gõ)</span>'}</td></tr>
-      <tr><td>Chủ key</td><td><b>${esc(L.lic.buyer)}</b>${L.lic.package ? ' — ' + esc(L.lic.package) : ''}${L.lic.expires ? ' · hết hạn ' + esc(fmtDate(L.lic.expires)) : ''}</td></tr>
-      <tr><td>Giá trị đang bind (IP hosting / mã server — NGUYÊN BẢN)</td><td>${L.lic.currentIp ? `<span class="code" style="word-break:break-all">${esc(L.lic.currentIp)}</span> ${ipCopyBtn(L.lic.currentIp)}` : '<span class="muted">chưa bind server nào — lần đổi này sẽ là lần bind đầu tiên (không cần thu hồi IP cũ)</span>'}</td></tr>
-      ${(L.lic.servers||[]).length ? `<tr><td>Server đã từng thấy (hiển thị trên web)</td><td>${L.lic.servers.map(s=>`<span class="code" style="word-break:break-all">${esc(s.ip)}</span> ${s.ip?ipCopyBtn(s.ip):''} <span class="muted">(${esc(s.lastSeen||'—')})</span>`).join('<br>')} <span class="muted">— khi đổi IP, TẤT CẢ các giá trị này đều bị thu hồi</span></td></tr>` : ''}
-      <tr><td>Lượt đổi máy (cửa sổ 30 ngày)</td><td>đã dùng <b>${L.lic.serverChanges}/${L.lic.rebindLimit}</b>${L.lic.serverChangedAt ? ' — bind/đổi cuối: ' + esc(fmtDT(L.lic.serverChangedAt)) : ''} <span class="muted">(admin đổi IP sẽ đốt hết lượt trong cửa sổ để server cũ không đoạt bind ngược)</span></td></tr>
-      ${L.lic.blockedIps.length ? `<tr><td>🚫 IP/mã đã bị THU HỒI (không dùng được)</td><td>${L.lic.blockedIps.map(b=>`<span class="code" style="word-break:break-all">${esc(b.ip)}</span> ${ipCopyBtn(b.ip)} <span class="muted">— chặn ${esc(b.blockedAt)} bởi ${esc(b.blockedBy)}</span>`).join('<br>')}</td></tr>` : ''}
-      ${L.lic.ipChanges.length ? `<tr><td>Lịch sử đổi IP của key này</td><td>${L.lic.ipChanges.map(c=>`<span class="code">${esc(c.oldIp||'—')} → ${esc(c.newIp||'—')}</span> <span class="muted">(${esc(c.act)} · ${esc(c.at)} · ${esc(c.by)})</span>`).join('<br>')}</td></tr>` : ''}
-      ${L.lic.revoked ? `<tr><td class="stat-err">Trạng thái</td><td class="stat-err"><b>Key đã THU HỒI — không đổi IP được</b></td></tr>` : ''}
-    </tbody></table>` : `<div class="err-call" style="margin-top:12px">❌ ${esc(L.msg)}</div>`) : ''}
+    <div class="vap-card" style="margin-top:12px">
+      <div class="vap-head"><span class="vap-title"><span class="code">${esc(L.lic.keyMask)}</span></span>${L.lic.unlimitedServerChange ? '<span class="badge b-ok">♾ KHÔNG GIỚI HẠN</span>' : `<span class="badge b-mut">giới hạn thường ${L.lic.serverChanges}/${L.lic.rebindLimit}</span>`}</div>
+      <div class="vap-rows">
+        <div class="vap-row"><span class="k">Chủ key (ví)</span><span class="v"><b>${esc(L.lic.buyer)}</b>${L.lic.buyerBalance != null ? ` — <b style="color:#ffd75e">${fmtVND(L.lic.buyerBalance)}đ</b>` : ''}${L.lic.package ? ' · ' + esc(L.lic.package) : ''}${L.lic.expires ? ' · hết hạn ' + esc(fmtDate(L.lic.expires)) : ''}</span></div>
+        <div class="vap-row"><span class="k">Đang bind (IP hosting NGUYÊN BẢN)</span><span class="v">${L.lic.currentIp ? `<span class="code" style="word-break:break-all">${esc(L.lic.currentIp)}</span> ${ipCopyBtn(L.lic.currentIp)}` : '<span class="muted">chưa bind server nào — lần đổi này sẽ là lần bind đầu tiên</span>'}</span></div>
+        <div class="vap-row"><span class="k">Phiên VIP gần nhất</span><span class="v">${L.lic.vipRenewAt ? esc(fmtDT(new Date(L.lic.vipRenewAt).toISOString())) : '<span class="muted">chưa ghi nhận</span>'}</span></div>
+      </div>
+      ${(L.lic.servers||[]).length ? `<div class="vap-rows" style="margin-top:8px"><div class="vap-row" style="flex-direction:column;align-items:stretch;gap:6px"><span class="k">🖥 Từng server đã thấy (tên tự động + IP đầy đủ)</span>${L.lic.servers.map(s=>`<div class="vap-row" style="background:#0d1226;border:1px solid var(--line);border-radius:8px;padding:7px 9px"><span class="k" style="color:#f0b642;font-weight:700">${esc(s.name||'Server')}</span><span class="v"><span class="code" style="word-break:break-all">${esc(s.ip)}</span> ${ipCopyBtn(s.ip)} <span class="muted" style="font-size:.72rem">(${esc(s.lastSeen||'—')})</span></span></div>`).join('')}<span class="muted" style="font-size:.76rem">— khi đổi IP, TẤT CẢ các giá trị này đều bị thu hồi</span></div></div>` : ''}
+      ${L.lic.blockedIps.length ? `<div class="vap-rows" style="margin-top:8px"><div class="vap-row" style="flex-direction:column;align-items:stretch;gap:6px"><span class="k">🚫 IP/mã đã bị THU HỒI (không dùng được)</span>${L.lic.blockedIps.map(b=>`<div class="vap-row"><span class="v" style="text-align:left"><span class="code" style="word-break:break-all">${esc(b.ip)}</span> ${ipCopyBtn(b.ip)} <span class="muted" style="font-size:.72rem">— chặn ${esc(b.blockedAt)} bởi ${esc(b.blockedBy)}</span></span></div>`).join('')}</div></div>` : ''}
+      ${L.lic.ipChanges.length ? `<div class="vap-rows" style="margin-top:8px"><div class="vap-row" style="flex-direction:column;align-items:stretch;gap:6px"><span class="k">📜 Lịch sử đổi IP của key này</span>${L.lic.ipChanges.slice(0,12).map(c=>`<div class="vap-row"><span class="v" style="text-align:left"><span class="code">${esc(c.oldIp||'—')} → ${esc(c.newIp||'—')}</span> <span class="muted" style="font-size:.72rem">(${esc(c.act)} · ${esc(c.at)} · ${esc(c.by)})</span></span></div>`).join('')}</div></div>` : ''}
+      ${L.lic.revoked ? `<div class="vap-row" style="margin-top:8px"><span class="k stat-err">Trạng thái</span><span class="v stat-err"><b>Key đã THU HỒI — không đổi IP được</b></span></div>` : ''}
+      <div class="vap-btns"><button class="btn btn-t" data-act="a23-unlimited" data-on="${L.lic.unlimitedServerChange ? '0' : '1'}" data-key="${esc(L.keyRaw || '')}">${L.lic.unlimitedServerChange ? '↩ TẮT đổi hosting không giới hạn' : '♾ CHO PHÉP đổi hosting KHÔNG GIỚI HẠN'}</button></div>
+    </div>` : `<div class="err-call" style="margin-top:12px">❌ ${esc(L.msg)}</div>`) : ''}
   </div>
   <div class="card"><h3>Bước 2 — Nhập IP hosting MỚI + xác nhận đổi</h3>
     <form data-form="a23-change" class="form-inline">
       <div class="form-row" style="flex:2"><label>Key của khách</label><input name="key" required value="${L && L.ok && L.keyRaw ? esc(L.keyRaw) : ''}" placeholder="nhập key đầy đủ" style="letter-spacing:1px"></div>
       <div class="form-row" style="flex:2"><label>IP hosting MỚI (IPv4/IPv6, có thể kèm :port — VD 203.113.8.42 hoặc 203.113.8.42:25565)</label><input name="newIp" required placeholder="VD: 203.113.8.42" style="letter-spacing:1px"></div>
       <div class="form-row" style="flex:2"><label>Ghi chú (tuỳ chọn — ghi vào lịch sử để tra cứu sau)</label><input name="note" placeholder="VD: khách chuyển host Vietnix → Azdigi ngày 28/11"></div>
-      <button class="btn btn-p" onclick="return confirm('XÁC NHẬN ĐỔI IP HOSTING?\n\nServer cũ sẽ KHÔNG dùng được key nữa NGAY LẬP TỨC (bị chặn vĩnh viễn).\nServer mới (IP bạn nhập) activate bình thường.\nLịch sử sẽ ghi đầy đủ IP cũ → IP mới.')">🔁 Đổi IP hosting</button>
+      <button class="btn btn-p" onclick="return confirm('XÁC NHẬN ĐỔI IP HOSTING?\\n\\nServer cũ sẽ KHÔNG dùng được key nữa NGAY LẬP TỨC (bị chặn vĩnh viễn).\\nServer mới (IP bạn nhập) activate bình thường.\\nLịch sử sẽ ghi đầy đủ IP cũ → IP mới.')">🔁 Đổi IP hosting</button>
     </form>
     ${A23_RESULT ? `<div class="${A23_RESULT.ok ? 'ok-msg' : 'err-call'}" style="margin-top:12px">${esc(A23_RESULT.msg)}${A23_RESULT.ok && A23_RESULT.oldIp ? `<br><b>IP cũ:</b> <span class="code" style="word-break:break-all">${esc(A23_RESULT.oldIp)}</span> ${ipCopyBtn(A23_RESULT.oldIp)} &nbsp;→&nbsp; <b>IP mới:</b> <span class="code" style="word-break:break-all">${esc(A23_RESULT.newIp)}</span> ${ipCopyBtn(A23_RESULT.newIp)}` : ''}</div>` : ''}
     <p class="muted" style="margin-top:8px;font-size:.8rem">Sai IP? Đổi tiếp sang IP đúng — IP cũ vừa nhập sẽ tự nằm trong danh sách bị chặn, mở lại bằng mục bên dưới nếu cần.</p>
@@ -4685,27 +4731,79 @@ ROUTES['#/a/key-ip'] = { title:'Đổi IP hosting', admin:true, html(){
     </form>
   </div>
   <div class="card"><h3>📜 Lịch sử đổi IP hosting (${log.length}) — IP hiển thị ĐẦY ĐỦ, không rút gọn</h3>
-    <div class="tbl-wrap"><table class="tbl">
+    <div class="tbl-wrap"><table class="tbl tbl-cards">
       <thead><tr><th>Thời điểm</th><th>Admin</th><th>Việc</th><th>Key (đầy đủ)</th><th>Chủ key</th><th>Gói</th><th>IP cũ</th><th>IP mới</th><th>Ghi chú</th></tr></thead>
       <tbody>${log.map(e=>`<tr>
-        <td>${esc(fmtDT(e.at))}</td>
-        <td><b>${esc(e.by)}</b></td>
-        <td>${e.act==='unblock' ? '🔓 mở khóa' : '🔁 đổi IP'}</td>
-        <td><span class="code">${esc(e.key || e.keyMask || '—')}</span> ${e.key ? ipCopyBtn(e.key) : ''}</td>
-        <td>${esc(e.buyer||'—')}</td>
-        <td>${esc(e.package||'—')}</td>
-        <td><span class="code" style="word-break:break-all">${esc(e.oldIp||'—')}</span> ${e.oldIp && e.oldIp !== '(chưa bind)' ? ipCopyBtn(e.oldIp) : ''}</td>
-        <td>${e.act==='unblock' ? '<span class="muted">—</span>' : `<span class="code" style="word-break:break-all">${esc(e.newIp||'—')}</span> ${e.newIp && e.newIp !== '—' ? ipCopyBtn(e.newIp) : ''}`}</td>
-        <td class="muted">${esc(e.note||'')}</td>
+        <td data-label="Thời điểm">${esc(fmtDT(e.at))}</td>
+        <td data-label="Admin"><b>${esc(e.by)}</b></td>
+        <td data-label="Việc">${({unblock:'🔓 mở khóa', rebind:'🔁 đổi IP', 'unlimited-on':'♾ bật không giới hạn', 'unlimited-off':'↩ tắt không giới hạn'}[e.act] || esc(e.act))}</td>
+        <td data-label="Key"><span class="code">${esc(e.key || e.keyMask || '—')}</span> ${e.key ? ipCopyBtn(e.key) : ''}</td>
+        <td data-label="Chủ key">${esc(e.buyer||'—')}</td>
+        <td data-label="Gói">${esc(e.package||'—')}</td>
+        <td data-label="IP cũ"><span class="code" style="word-break:break-all">${esc(e.oldIp||'—')}</span> ${e.oldIp && e.oldIp !== '(chưa bind)' && e.oldIp !== '(cờ đổi hosting)' ? ipCopyBtn(e.oldIp) : ''}</td>
+        <td data-label="IP mới">${e.act==='unblock' ? '<span class="muted">—</span>' : `<span class="code" style="word-break:break-all">${esc(e.newIp||'—')}</span> ${e.newIp && e.newIp !== '—' ? ipCopyBtn(e.newIp) : ''}`}</td>
+        <td data-label="Ghi chú" class="muted">${esc(e.note||'')}</td>
       </tr>`).join('') || '<tr><td colspan="9" class="muted">Chưa có lần đổi IP nào — lịch sử sẽ hiện tại đây sau lần đầu admin đổi IP cho khách.</td></tr>'}</tbody>
     </table></div>
     <p class="muted" style="font-size:.8rem">Sổ ghi TẠI SERVER (trong kho dữ liệu) — không mất khi tắt trình duyệt, tra cứu được sau này. Mỗi dòng: key đầy đủ, IP cũ → IP mới nguyên bản, thời điểm VN, tài khoản admin thực hiện.</p>
   </div>`;
 }};
+/* A25: dữ liệu phụ cho trang key-ip — hàm che key + ví khách đang chọn + tên chủ key */
+let FF_WALLET = null;
+function LC_MASK(k){ return String(k||'').length <= 4 ? '****' : '****' + String(k).slice(-4); }
+/* danh sách key hosting dạng THẺ DỌC + lọc tức thì theo tên/IP/key/chủ key */
+function a23RenderList(q){
+  q = String(q||'').trim().toUpperCase();
+  const users = S.admin ? (S.admin.users||[]) : [];
+  const balOf = name => { const u = users.find(x => x.username === name); return u ? Number(u.balance||0) : null; };
+  const all = (S.admin ? (S.admin.allLicenses||[]) : [])
+    .filter(l => l && (l.serverId || l.fingerprint || (Array.isArray(l.servers) && l.servers.length)))
+    .map(l => {
+      const servers = (Array.isArray(l.servers)?l.servers:[]).map((s,i)=>({ip:String(s.ip||''), name:String(s.name||('Server '+(i+1))), lastSeen:String(s.lastSeen||'')}));
+      let lastSeen = '';
+      for(const s of servers) if(s.lastSeen > lastSeen) lastSeen = s.lastSeen;
+      const buyer = l.buyer ? String(l.buyer) : (l.userId && users.find(x => x.id === l.userId) ? users.find(x => x.id === l.userId).username : 'Khách VIP');
+      const renew = Number(l.vipRenewAt||0);
+      return {nid: Number(l.nid||l.v1Id||0), key: l.key || '', keyMask: l.key ? LC_MASK(l.key) : (String(l.keyPrefix||'DL')+'-****-'+String(l.keyLast4||'????')),
+        buyer, pkg: l.package || l.tierLabel || 'License', currentIp: String(l.serverId || l.fingerprint || ''),
+        servers, blocked: (Array.isArray(l.blockedIps)?l.blockedIps:[]).length, unlimited: !!l.unlimitedServerChange,
+        changes: Number(l.serverChanges||0), rebindLimit: 2, lastSeen, renew,
+        balance: balOf(buyer), online: !!renew && (Date.now() - renew < 40*60000)};
+    })
+    .sort((a,b) => (b.renew||0)-(a.renew||0) || (b.lastSeen||'').localeCompare(a.lastSeen||''));
+  const rows = !q ? all : all.filter(x => {
+    const hay = [x.key, x.keyMask, x.buyer, x.currentIp, x.servers.map(s => s.ip + ' ' + s.name).join(' ')].join(' ').toUpperCase();
+    return q.split(/\s+/).every(w => hay.includes(w));
+  });
+  if(!rows.length) return `<div class="muted" style="padding:14px 4px">${q ? 'Không có key nào khớp từ khóa <b>' + esc(q) + '</b> — thử tên hosting (Server 1), IP hoặc vài ký tự cuối của key.' : 'Chưa có key nào từng bind server hosting.'}</div>`;
+  return `<div class="muted" style="font-size:.78rem;margin:4px 0 8px">${rows.length} key${q ? ' (lọc từ ' + all.length + ')' : ''}${rows.length > 60 ? ' — đang hiện 60 key khớp đầu tiên, nhập thêm từ khóa để thu hẹp' : ''}</div>` +
+    rows.slice(0, 60).map(x => `
+    <div class="vap-card" style="cursor:pointer" data-act="a23-pick" data-buyer="${esc(x.buyer)}" data-balance="${x.balance == null ? '' : x.balance}" data-keymask="${esc(x.keyMask)}" data-nid="${x.nid}">
+      <div class="vap-head">
+        <span class="vap-title"><span class="code">${esc(x.key || x.keyMask)}</span></span>
+        <span>${x.unlimited ? '<span class="badge b-ok">♾ KHÔNG GIỚI HẠN</span>' : `<span class="badge b-mut">${x.changes}/${x.rebindLimit} lượt</span>`}${x.blocked ? ` <span class="badge b-err">🚫 ${x.blocked} IP bị chặn</span>` : ''}</span>
+      </div>
+      <div class="vap-rows">
+        <div class="vap-row"><span class="k">Chủ key · gói</span><span class="v">${esc(x.buyer)} · ${esc(x.pkg)}</span></div>
+        <div class="vap-row"><span class="k">Ví khách</span><span class="v" style="color:#ffd75e;font-weight:800">${x.balance == null ? '—' : fmtVND(x.balance) + 'đ'}</span></div>
+        <div class="vap-row"><span class="k">Đang bind</span><span class="v">${x.currentIp ? `<span class="code" style="word-break:break-all">${esc(x.currentIp)}</span> ${ipCopyBtn(x.currentIp)}` : '<span class="muted">chưa bind</span>'}${x.online ? ' <span class="badge b-ok">online</span>' : ''}</span></div>
+        ${x.servers.length ? `<div class="vap-row"><span class="k">Từng thấy</span><span class="v">${x.servers.slice(-4).map(s=>`<span class="muted" style="font-size:.74rem">${esc(s.name)}:</span> <span class="code" style="word-break:break-all">${esc(s.ip)}</span>`).join('<br>')}</span></div>` : ''}
+      </div>
+      <div class="vap-btns">
+        <button class="btn btn-t" data-act="a23-detail" data-key="${esc(x.key || '')}" data-nid="${x.nid}">🔍 Chi tiết / đổi IP</button>
+        <button class="btn ${x.unlimited ? 'btn-d' : 'btn-p'}" data-act="a23-unlimited" data-on="${x.unlimited ? '0' : '1'}" data-nid="${x.nid}" ${x.key ? '' : 'data-haskey="0"'}>${x.unlimited ? '↩ TẮT không giới hạn' : '♾ Đổi hosting KHÔNG GIỚI HẠN'}</button>
+      </div>
+    </div>`).join('');
+}
+function a23FilterList(){
+  const box = document.getElementById('a23-list');
+  if(box) box.innerHTML = a23RenderList((document.getElementById('a23-q')||{}).value || '');
+}
 FORMS['a23-lookup'] = async (d) => {
   const r = await API('admin', {act:'key-ip-lookup', key: d.key.trim()});
   A23_LOOKUP = r.ok ? {ok:true, lic:r.lic, keyRaw: d.key.trim()} : {ok:false, msg:r.msg || 'Không tra cứu được.'};
-  if(!r.ok) toast(A23_LOOKUP.msg, true);
+  if(r.ok && r.lic){ FF_WALLET = {buyer: r.lic.buyer, balance: r.lic.buyerBalance, keyMask: r.lic.keyMask}; }
+  else toast(A23_LOOKUP.msg, true);
   render();
 };
 FORMS['a23-change'] = async (d) => {
@@ -4720,6 +4818,158 @@ FORMS['a23-unblock'] = async (d) => {
   A23_RESULT = {ok: !!r.ok, msg: r.msg || '', oldIp: '', newIp: ''};
   toast(r.msg, !r.ok);
   if(r.ok){ A23_LOOKUP = null; await fetchState(true); }
+  render();
+};
+ACTIONS['a23-pick'] = (d) => {
+  FF_WALLET = {buyer: d.buyer, balance: d.balance === '' ? null : Number(d.balance), keyMask: d.keymask};
+  render();
+};
+ACTIONS['a23-detail'] = (d) => {
+  const f = document.querySelector('form[data-form="a23-lookup"]');
+  const inp = f ? f.querySelector('input[name=key]') : null;
+  if(d.key && inp){
+    inp.value = d.key;
+    f.scrollIntoView({behavior:'smooth', block:'center'});
+    setTimeout(() => f.dispatchEvent(new Event('submit', {cancelable: true})), 350);
+  }else{
+    toast('Key này chỉ lưu BĂM trong sổ — nút ♾ dùng được ngay; muốn tra cứu chi tiết hãy gõ ĐẦY ĐỦ key vào ô Bước 1.', true);
+  }
+};
+ACTIONS['a23-unlimited'] = async (d) => {
+  const on = d.on === '1';
+  const body = d.key ? {act:'key-ip-unlimited', key: d.key, on} : (d.nid ? {act:'key-ip-unlimited', nid: Number(d.nid), on} : null);
+  if(!body){ toast('Thiếu key/nid.', true); return; }
+  if(on && !confirm('CHO PHÉP key này ĐỔI HOSTING KHÔNG GIỚI HẠN?\n\n• Khách tự activate trên hosting mới bao nhiêu lần cũng được (bỏ qua khóa 1-server thường).\n• Server cũ tự bị thu hồi mỗi lần khách chuyển — không thể đoạt bind ngược.\n• Bấm lần nữa (TẮT) để trở về giới hạn thường.')) return;
+  const r = await API('admin', body);
+  toast(r.msg || (r.ok ? 'Đã lưu.' : 'Thất bại'), !r.ok);
+  if(r.ok){ A23_LOOKUP = null; await fetchState(true); }
+  render();
+};
+
+/* ================= A25 (30/11) — DUYỆT PHIÊN VIP HẾT HẠN (#/a/vip-approve) =================
+   Key mất kết nối ≥ 1 NGÀY (24 giờ — VIP_LAPSE_HOURS; vé plugin vẫn sống 30 phút) → "hết phiên VIP" → vào HÀNG CHỜ:
+   · Chế độ TỰ ĐỘNG (1 nút bật/tắt): hệ thống tự "Cho tiếp tục" — khách dùng VIP tiếp.
+   · Chế độ duyệt tay: admin bấm "Cho tiếp tục"/"Từ chối" từng key thì khách mới dùng lại.
+   Nhật ký đầy đủ: key nào, lúc nào hết hạn, ai duyệt (tự động/admin nào), kết quả. */
+let VAP = null, VAP_TIMER = null;
+function vapT(ms){
+  if(!ms) return '—';
+  const d = new Date(Number(ms));
+  const p = n => String(n).padStart(2, '0');
+  return p(d.getDate()) + '/' + p(d.getMonth()+1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function vapAgo(ms){
+  if(!ms) return '';
+  const m = Math.floor((Date.now() - Number(ms)) / 60000);
+  if(m < 1) return 'vừa xong';
+  if(m < 60) return m + ' phút trước';
+  const h = Math.floor(m/60);
+  if(h < 48) return h + ' giờ trước';
+  return Math.floor(h/24) + ' ngày trước';
+}
+function vapDur(ms){
+  const m = Math.max(0, Math.round((Number(ms)||0)/60000));
+  if(m < 60) return m + ' phút';
+  const h = Math.floor(m/60);
+  if(h < 48) return h + 'h' + (m%60 ? ' ' + (m%60) + 'p' : '');
+  return Math.floor(h/24) + ' ngày';
+}
+async function vapLoad(){
+  clearTimeout(VAP_TIMER);
+  try{
+    const r = await API('admin', {act:'vip-approve-get'});
+    if(r.ok){ VAP = r; if(location.hash === '#/a/vip-approve' && adminOK()) render(); }
+    else toast(r.msg || 'Không tải được hàng chờ duyệt.', true);
+  }catch(e){ /* auth lỗi — API client đã chuyển trang */ return; }
+  VAP_TIMER = setTimeout(() => { if(location.hash === '#/a/vip-approve' && adminOK() && document.visibilityState !== 'hidden') vapLoad(); }, 30000);
+}
+const VAP_ACT_LABEL = {'HET_PHIEN':'⏱ Hết phiên VIP', 'DUYET_TUDONG':'⚡ Duyệt tự động', 'DUYET_TAY':'✍ Duyệt tay',
+  'TU_CHOI':'⛔ Từ chối', 'GOI_LAI':'🔌 Đã gọi lại', 'DOI_CHE_DO':'🎛 Đổi chế độ'};
+ROUTES['#/a/vip-approve'] = { title:'Duyệt phiên VIP', admin:true, html(){
+  if(!VAP){ vapLoad(); return `<h1 class="pagetitle">✅ Duyệt phiên VIP hết hạn</h1><div class="card"><div class="muted" style="padding:18px 4px">⏳ Đang tải hàng chờ duyệt…</div></div>`; }
+  const pend = VAP.events.filter(e => e.status === 'pending');
+  const done = VAP.events.filter(e => e.status !== 'pending');
+  const auto = VAP.mode === 'auto';
+  return `
+  <h1 class="pagetitle">✅ Duyệt phiên VIP hết hạn<span class="tagchip">chỉ quản trị</span></h1>
+  <div class="subtitle">Khi 1 key <b>mất mạng / không gọi về được</b> quá <b>${VAP.lapseLabel || '1 ngày'}</b> (24 giờ — hết phiên VIP), key rơi vào danh sách bên dưới. Bạn quyết định key đó có được <b>dùng tiếp tính năng VIP</b> hay không. Nhật ký lưu đầy đủ: key nào, lúc nào hết hạn, ai duyệt (tự động hay bạn), kết quả.</div>
+  <div class="card">
+    <h3>🎛 Chế độ duyệt</h3>
+    <div class="vap-card" style="border-width:2px;${auto ? 'border-color:#3ec9a788' : 'border-color:#f5a52488'}">
+      <div class="vap-head">
+        <span class="vap-title">Đang: ${auto ? '<span class="badge b-ok">⚡ TỰ ĐỘNG DUYỆT</span>' : '<span class="badge b-warn">✍ DUYỆT TAY</span>'}</span>
+        <span class="muted" style="font-size:.78rem">vé sống ${VAP.sessionMinutes} phút · mất mạng ≥ ${VAP.lapseLabel || '1 ngày'} mới vào hàng chờ · tự quét khi mở trang + mỗi 30 giây</span>
+      </div>
+      <div class="muted" style="font-size:.84rem;line-height:1.5">${auto
+        ? 'Hệ thống <b>tự động cho phép</b> key hết phiên dùng tiếp VIP — <b>không cần bạn duyệt tay</b>. Mọi sự kiện vẫn ghi đủ nhật ký bên dưới.'
+        : 'MỖI key hết phiên phải <b>bạn tự tay bấm "Cho tiếp tục" hoặc "Từ chối"</b> — chưa duyệt thì khách KHÔNG dùng được tính năng VIP (plugin nhận thông báo chờ chủ shop duyệt).'}</div>
+      <div class="vap-btns">
+        <button class="btn ${auto ? 'btn-d' : 'btn-p'}" data-act="vap-mode">${auto ? '🛑 TẮT tự động — chuyển sang duyệt tay từng key' : '⚡ BẬT TỰ ĐỘNG DUYỆT' + (pend.length ? ' (duyệt ngay ' + pend.length + ' key đang chờ)' : '')}</button>
+        <button class="btn btn-t" data-act="vap-refresh">🔄 Làm mới ngay</button>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>⏳ Key đang chờ duyệt (${pend.length})</h3>
+    ${pend.length ? pend.map(e => `
+    <div class="vap-card vap-pending">
+      <div class="vap-head">
+        <span class="vap-title"><span class="code">${esc(e.keyFull || e.keyMask || 'key')}</span></span>
+        <span class="badge b-warn">CHỜ DUYỆT</span>
+      </div>
+      <div class="vap-rows">
+        <div class="vap-row"><span class="k">Chủ key · gói</span><span class="v">${esc(e.buyer || '—')}${e.package ? ' · ' + esc(e.package) : ''}</span></div>
+        <div class="vap-row"><span class="k">⏱ Hết phiên (~ước tính)</span><span class="v"><b>${esc(vapT(e.expiredAt))}</b> — mất kết nối ${esc(vapDur(e.offlineMs))}</span></div>
+        <div class="vap-row"><span class="k">Phát hiện lúc</span><span class="v">${esc(vapT(e.detectedAt))} (${esc(e.via === 'admin-scan' ? 'quét trang admin' : 'plugin gọi lại')}) · ${esc(vapAgo(e.detectedAt))}</span></div>
+        <div class="vap-row"><span class="k">IP/server của khách</span><span class="v">${e.hwid || e.currentIp ? `<span class="code" style="word-break:break-all">${esc(e.hwid || e.currentIp)}</span>` : '—'} ${e.online ? '<span class="badge b-ok">đang online</span>' : '<span class="badge b-mut">ngoại tuyến</span>'}</span></div>
+        <div class="vap-row"><span class="k">🔌 Đã gọi lại</span><span class="v">${e.backCount ? e.backCount + ' lần — lần cuối ' + esc(vapT(e.lastBackAt)) : 'chưa (key vẫn offline)'}</span></div>
+      </div>
+      <div class="vap-btns">
+        <button class="btn btn-p" data-act="vap-decide" data-id="${esc(e.id)}" data-decision="approve">✅ Cho tiếp tục</button>
+        <button class="btn btn-d" data-act="vap-decide" data-id="${esc(e.id)}" data-decision="reject">⛔ Từ chối</button>
+      </div>
+    </div>`).join('') : `<div class="muted" style="padding:14px 4px">${auto ? 'Không có key nào đang chờ — chế độ tự động duyệt đang BẬT nên mọi key hết phiên đều được tự cho tiếp tục (xem nhật ký bên dưới).' : 'Không có key nào đang chờ duyệt. Khi có key hết phiên VIP (mất mạng), danh sách sẽ hiện tại đây.'}</div>`}
+  </div>
+  ${done.length ? `<div class="card"><h3>🕘 Đã xử lý gần đây (${done.length}) — ai duyệt, kết quả</h3>
+    ${done.slice(0, 20).map(e => `
+    <div class="vap-card ${e.status === 'rejected' ? 'vap-rejected' : ''}">
+      <div class="vap-head">
+        <span class="vap-title"><span class="code">${esc(e.keyFull || e.keyMask || 'key')}</span></span>
+        <span>${e.status === 'approved' ? '<span class="badge b-ok">✓ cho tiếp tục</span>' : '<span class="badge b-err">⛔ từ chối</span>'}</span>
+      </div>
+      <div class="vap-rows">
+        <div class="vap-row"><span class="k">Ai duyệt · lúc nào</span><span class="v">${esc(e.decidedBy || '—')} · ${esc(vapT(e.decidedAt))} (${e.decision === 'auto' ? 'tự động' : 'tay'})</span></div>
+        <div class="vap-row"><span class="k">Hết phiên (~)</span><span class="v">${esc(vapT(e.expiredAt))} · mất kết nối ${esc(vapDur(e.offlineMs))}</span></div>
+        ${e.status === 'rejected' ? `<div class="vap-row"><span class="k">Đổi ý?</span><span class="v"><button class="btn btn-sm btn-t" data-act="vap-decide" data-id="${esc(e.id)}" data-decision="approve">✅ Cho tiếp tục</button></span></div>` : ''}
+      </div>
+    </div>`).join('')}
+  </div>` : ''}
+  <div class="card"><h3>📜 Nhật ký đầy đủ (${VAP.log.length} bản ghi gần nhất)</h3>
+    <div>${VAP.log.length ? VAP.log.map(l => `
+    <div class="vap-logrow">
+      <div><b>${esc(l.at)}</b> — <span class="badge ${l.act === 'TU_CHOI' ? 'b-err' : l.act === 'DUYET_TAY' || l.act === 'DUYET_TUDONG' ? 'b-ok' : l.act === 'HET_PHIEN' ? 'b-warn' : 'b-info'}">${esc(VAP_ACT_LABEL[l.act] || l.act)}</span> ${l.keyMask ? `<span class="code">${esc(l.keyFull || l.keyMask)}</span>` : ''}</div>
+      <div class="muted" style="font-size:.78rem;margin-top:2px">Ai: <b>${esc(l.actor || '—')}</b> · Kết quả: ${esc(l.result || '—')}${l.detail ? ' · ' + esc(l.detail) : ''}</div>
+    </div>`).join('') : '<div class="muted" style="padding:10px 2px">Chưa có sự kiện nào — khi có key hết phiên VIP, nhật ký sẽ ghi tại đây.</div>'}</div>
+    <p class="muted" style="font-size:.76rem;margin-top:8px">Kho dữ liệu chỉ lưu HASH khóa (16 ký tự) + key đã che; cột key đầy đủ phía trên được phân giải từ sổ license lúc đọc — KHÔNG lưu key thật trong sổ sự kiện/nhật ký.</p>
+  </div>`;
+}};
+ACTIONS['vap-refresh'] = () => { VAP = null; render(); };
+ACTIONS['vap-mode'] = async () => {
+  const cur = VAP && VAP.mode === 'auto';
+  const target = cur ? 'manual' : 'auto';
+  if(!confirm(cur
+    ? 'TẮT tự động duyệt?\n\nTừ giờ MỖI key hết phiên VIP (mất mạng) sẽ nằm ở hàng chờ — phải bạn bấm "Cho tiếp tục"/"Từ chối" thì khách mới dùng lại được tính năng VIP.'
+    : 'BẬT TỰ ĐỘNG DUYỆT?\n\nHệ thống sẽ tự cho MỌI key hết phiên dùng tiếp VIP (không cần bạn duyệt tay)' + (VAP && VAP.pending ? ' — và duyệt ngay ' + VAP.pending + ' key đang chờ.' : '.\nMọi việc vẫn ghi đủ nhật ký.'))) return;
+  const r = await API('admin', {act:'vip-approve-mode', mode: target});
+  toast(r.msg || (r.ok ? 'Đã đổi chế độ.' : 'Thất bại'), !r.ok);
+  if(r.ok){ await fetchState(true); VAP = null; }
+  render();
+};
+ACTIONS['vap-decide'] = async (d) => {
+  if(d.decision === 'reject' && !confirm('TỪ CHỐI key này dùng tiếp VIP?\n\nKhách sẽ KHÔNG dùng được tính năng VIP (mọi lệnh dùng VIP bị chặn) cho đến khi bạn bấm "Cho tiếp tục".')) return;
+  const r = await API('admin', {act:'vip-approve-decide', id: d.id, decision: d.decision});
+  toast(r.msg || (r.ok ? 'Đã lưu quyết định.' : 'Thất bại'), !r.ok);
+  if(r.ok){ VAP = null; }
   render();
 };
 

@@ -99,7 +99,16 @@ module.exports = async (req, res) => {
         jarLog: settings.jarLog || [],
         /* A23 (28/11/2026): sổ lịch sử đổi IP hosting — mỗi dòng: key đầy đủ, IP cũ → mới
            nguyên bản, thời điểm VN, admin thực hiện (ghi tại server trong settings.ipChangeLog) */
-        ipChangeLog: settings.ipChangeLog || []
+        ipChangeLog: settings.ipChangeLog || [],
+        /* API VIP (29/11/2026): cấu hình công thức tính tại server + nhật ký khách dùng
+           (vipUseLog chỉ lưu HASH khóa 'kh' từ vé — không lưu key thật) */
+        vipFeatures: settings.vipFeatures || {},
+        vipUseLog: (settings.vipUseLog || []).slice(-150),
+        vipLog: settings.vipLog || [],
+        /* A25 (30/11): duyệt phiên VIP hết hạn — chế độ + số key đang chờ (chi tiết trang
+           #/a/vip-approve tự gọi act=vip-approve-get để luôn tươi) */
+        vipApproveMode: settings.vipApproveMode === 'manual' ? 'manual' : 'auto',
+        vipApprovePending: (settings.vipApproveEvents || []).filter(e => e.status === 'pending').length
       };
     }
     C.json(res, 200, data);

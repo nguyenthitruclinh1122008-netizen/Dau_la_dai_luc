@@ -247,13 +247,11 @@ function decodeCell(val, typeOid){
   return val;
 }
 
-async function runQuery(sqlText, params, timeoutMs){
-  if(!active()) throw new Error('pg.js: chưa init() với DATABASE_URL');
-  const sock = await connOnce(timeoutMs);
-  const read = makeReader(sock, timeoutMs);
-  try{
-    await handshake(sock, read, timeoutMs);
-    const n = (params || []).length;
+/* Giao thức Parse/Bind/Describe/Execute/Sync chạy trên 1 kết nối ĐÃ handshake xong.
+   KHÔNG tự đóng kết nối — caller quyết định giữ lại (pool) hay vứt (one-shot). */
+async function runOnConn(conn, sqlText, params, timeoutMs){
+  const sock = conn.sock, read = conn.read;
+  const n = (params || []).length;
     /* Parse */
     {
       const pt = Buffer.alloc(2); pt.writeInt16BE(0, 0);           /* 0 tham số có kiểu chỉ định trước */
@@ -306,15 +304,116 @@ async function runQuery(sqlText, params, timeoutMs){
       else if(m.type === 'C'){ tag = m.body.slice(0, m.body.length - 1).toString('utf8'); }
       else if(m.type === 'E'){
         const err = parseError(m.body);
-        try{ sock.destroy(); }catch(_){}
         throw new Error('Postgres query: ' + err.M + (err.C ? ' [' + err.C + ']' : ''));
       }
       else if(m.type === 'Z'){ break; }
     }
     const mc = /(\d+)\s*$/.exec(tag || '');
     return {rows, rowCount: mc ? parseInt(mc[1], 10) : rows.length, command: (tag || '').split(' ')[0]};
+}
+
+/* Đường DỰ PHỌNG: mỗi truy vấn 1 kết nối mới rồi đóng (giữ nguyên hành vi cũ — dùng khi
+   pool tắt (PG_POOL_MAX=0), pool đầy quá hạn chờ, hoặc khởi động schema). */
+async function runQueryNoPool(sqlText, params, timeoutMs){
+  if(!active()) throw new Error('pg.js: chưa init() với DATABASE_URL');
+  const sock = await connOnce(timeoutMs);
+  const read = makeReader(sock, timeoutMs);
+  try{
+    await handshake(sock, read, timeoutMs);
+    return await runOnConn({sock, read}, sqlText, params, timeoutMs);
   }finally{
     try{ sock.end(); sock.destroy(); }catch(_){}
+  }
+}
+
+/* ---------- CONNECTION POOL (29/11/2026) ----------
+   Yêu cầu cho API tần suất cao (/api/vip — mỗi lần khách dùng chiêu VIP):
+   KHÔNG mở kết nối mới mỗi lần gọi. Pool giữ N kết nối TLS+SCRAM sống và tái sử
+   dụng giữa các request (Vercel giữ instance ấm); keepalive 55 giây chống Neon
+   ngắt kết nối idle; kết nối già/quá dùng tự tái tạo. Tắt bằng env PG_POOL_MAX=0.
+   Kết nối giữ nguyên giao thức chuẩn: sau ReadyForQuery (Z) là idle-ready. */
+const POOL = {conns: [], creating: 0, timer: null, created: 0, reuses: 0, fallbacks: 0, killed: 0};
+function poolMaxConns(){
+  const v = parseInt(process.env.PG_POOL_MAX, 10);
+  return Number.isFinite(v) ? Math.min(10, Math.max(0, v)) : 3;
+}
+function makePooledConn(timeoutMs){
+  return (async () => {
+    const sock = await connOnce(timeoutMs);
+    const read = makeReader(sock, timeoutMs);
+    await handshake(sock, read, timeoutMs);
+    const conn = {sock, read, busy: true, uses: 1, bornAt: Date.now(), lastUsed: Date.now(), dead: false};
+    sock.once('close', () => { conn.dead = true; dropPooled(conn); });
+    sock.once('error', () => { conn.dead = true; dropPooled(conn); });
+    POOL.created++; POOL.conns.push(conn);
+    return conn;
+  })();
+}
+function dropPooled(conn){
+  const i = POOL.conns.indexOf(conn);
+  if(i >= 0){ POOL.conns.splice(i, 1); POOL.killed++; }
+  try{ conn.sock.destroy(); }catch(_){}
+}
+async function acquireConn(timeoutMs){
+  const deadline = Date.now() + (timeoutMs || 4000);
+  for(;;){
+    const now = Date.now();
+    const c = POOL.conns.find(x => !x.busy && !x.dead && now - x.bornAt < 10 * 60e3 && x.uses < 40000);
+    if(c){ c.busy = true; c.uses++; POOL.reuses++; return c; }
+    /* đếm CẢ các kết nối đang handshake (creating) — nếu không, 30 request đồng thời
+       cùng thấy alive=0 và tạo vượt max (bắt được trong test tải 10k RPS) */
+    const inflight = POOL.conns.filter(x => !x.dead).length + POOL.creating;
+    if(inflight < poolMaxConns()){
+      POOL.creating++;
+      try{ return await makePooledConn(timeoutMs); }
+      catch(_){ return null; }   /* DB hỏng thật → đường one-shot sẽ báo lỗi gốc */
+      finally{ POOL.creating--; }
+    }
+    if(now >= deadline) return null;
+    await new Promise(r => setTimeout(r, 15));
+  }
+}
+function releaseConn(conn, fatal){
+  if(fatal || conn.dead){ dropPooled(conn); return; }
+  if(Date.now() - conn.bornAt > 10 * 60e3 || conn.uses > 40000){ dropPooled(conn); return; }
+  conn.busy = false; conn.lastUsed = Date.now();
+}
+/* keepalive: kết nối idle > 45 giây → ping SELECT 1 ( Neon ngắt idle lâu );
+   mark busy trong lúc ping để không đụng độ với query thật. */
+function ensurePoolTimer(){
+  if(POOL.timer || !active()) return;
+  POOL.timer = setInterval(() => {
+    for(const c of POOL.conns.slice()){
+      if(c.busy || c.dead || Date.now() - c.lastUsed < 45e3) continue;
+      c.busy = true;
+      runOnConn(c, 'SELECT 1', [], 4000)
+        .then(() => { c.busy = false; c.lastUsed = Date.now(); })
+        .catch(() => dropPooled(c));
+    }
+  }, 55e3);
+  try{ POOL.timer.unref(); }catch(_){}
+}
+function poolStats(){
+  const alive = POOL.conns.filter(x => !x.dead).length;
+  const busy = POOL.conns.filter(x => x.busy && !x.dead).length;
+  return {max: poolMaxConns(), alive, busy, idle: alive - busy, creating: POOL.creating,
+          created: POOL.created, reuses: POOL.reuses, fallbacks: POOL.fallbacks, killed: POOL.killed};
+}
+async function runQuery(sqlText, params, timeoutMs){
+  if(!active()) throw new Error('pg.js: chưa init() với DATABASE_URL');
+  const max = poolMaxConns();
+  if(max <= 0) return runQueryNoPool(sqlText, params, timeoutMs);
+  ensurePoolTimer();
+  let conn = null;
+  try{ conn = await acquireConn(timeoutMs || 4000); }catch(_){ conn = null; }
+  if(!conn){ POOL.fallbacks++; return runQueryNoPool(sqlText, params, timeoutMs); }
+  try{
+    const r = await runOnConn(conn, sqlText, params, timeoutMs);
+    releaseConn(conn, false);
+    return r;
+  }catch(e){
+    releaseConn(conn, true);
+    throw e;
   }
 }
 /* câu lệnh KHÔNG tham số (DDL khởi tạo) — simple query, 1 lượt */
@@ -353,4 +452,4 @@ async function ensureSchema(){
   _schemaReady = true;
 }
 
-module.exports = {init, active, ensureSchema, query: runQuery};
+module.exports = {init, active, ensureSchema, query: runQuery, poolStats};
