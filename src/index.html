@@ -4683,7 +4683,7 @@ ROUTES['#/a/key-ip'] = { title:'Đổi IP hosting', admin:true, html(){
     <div style="flex:1;min-width:200px">
       ${FFW ? `<div class="ff-sub">VÍ KHÁCH — chủ key đang chọn</div>
       <div><span class="ff-user">${esc(FFW.buyer)}</span> <span class="muted" style="font-size:.8rem">${esc(FFW.keyMask)}</span></div>
-      <div class="ff-amt">${fmtVND(FFW.balance == null ? 0 : FFW.balance)}<span style="font-size:.9rem;color:#c9b8ff"> đ</span></div>` : `
+      <div class="ff-amt">${FFW.balance == null ? '<span style="font-size:1.05rem;color:#e8dcff">khách chưa có ví (key rời — chưa gán tài khoản)</span>' : fmtVND(FFW.balance) + '<span style="font-size:.9rem;color:#c9b8ff"> đ</span>'}</div>` : `
       <div class="ff-sub" style="color:#ffd75e99;font-weight:700">VÍ KHÁCH</div>
       <div class="ff-amt" style="font-size:1.05rem;color:#e8dcff">Bấm chọn 1 key trong danh sách bên dưới để xem số dư ví của khách</div>`}
     </div>
