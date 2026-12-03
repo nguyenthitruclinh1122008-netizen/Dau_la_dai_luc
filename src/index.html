@@ -115,6 +115,7 @@ textarea{min-height:90px;resize:vertical}
 /* callouts */
 .ok-msg{background:#3ec9a718;border:1px solid #3ec9a755;color:var(--teal);border-radius:8px;padding:10px 12px;font-size:.88rem;margin:10px 0}
 .warn-call{background:#f5a52418;border:1px solid #f5a52455;color:var(--warn);border-radius:8px;padding:10px 12px;font-size:.88rem;margin:10px 0}
+.ok-call{background:#3ec9a718;border:1px solid #3ec9a755;color:var(--teal);border-radius:8px;padding:10px 12px;font-size:.88rem;margin:10px 0}
 .err-call{background:#e5484d18;border:1px solid #e5484d55;color:#ff8589;border-radius:8px;padding:10px 12px;font-size:.88rem;margin:10px 0}
 .muted{color:var(--mut);font-size:.85rem}
 .big{font-size:1.7rem;font-weight:800;color:var(--gold)}
@@ -3675,11 +3676,25 @@ function afterShopDetail(){}
 ACTIONS['gift-scroll'] = () => { const b = document.getElementById('reviewbox'); if(b) b.scrollIntoView({behavior:'smooth'}); };
 FORMS['review'] = (d, f) => mutate('review', {pluginId: f.dataset.id, rating: +d.rating, comment: d.comment}, 'Cảm ơn bạn đã đánh giá!');
 
+/* ---------- Mã giảm giá đang áp dụng (mục 4 — 01/12/2026) ----------
+   Nút Áp dụng giờ hiện NGAY: % giảm + số tiền còn phải trả, tra danh sách mã
+   công khai S.public.couponsActive (/api/state đã trả sẵn cho khách).
+   Server VẪN kiểm tra lần cuối (mã tồn tại + hạn + lượt dùng) khi đặt hàng. */
+function couponApplied(subtotal){
+  const code = (localStorage.getItem('daula_coupon') || '').trim().toUpperCase();
+  if(!code) return null;
+  const c = ((S.public || {}).couponsActive || []).find(x => x.code === code);
+  if(!c) return { code, unknown: true };
+  const discount = Math.floor(subtotal * (c.percent || 0) / 100);
+  return { code, percent: c.percent || 0, discount, remain: Math.max(0, subtotal - discount), expires: c.expires || '' };
+}
+
 /* ---------- Giỏ hàng ---------- */
 ROUTES['#/cart'] = { title:'Giỏ hàng', html(){
   const items = cartGet().map(c => ({c, p: cartPlugin(c.pluginId)})).filter(x => x.p && x.p.published);
   if(!items.length) return `<h1 class="pagetitle">Giỏ hàng</h1><div class="warn-call">Giỏ hàng trống — ghé <a href="#/shop">cửa hàng Plugin</a> chọn sản phẩm nhé!</div>`;
   const subtotal = items.reduce((s,x)=>s + cartUnit(x.c) * (x.c.qty||1), 0);
+  const cp = couponApplied(subtotal);
   return `
   <h1 class="pagetitle">🛒 Giỏ hàng (${items.length} sản phẩm)</h1>
   <div class="card"><div class="tbl-wrap"><table class="tbl">
@@ -3698,13 +3713,18 @@ ROUTES['#/cart'] = { title:'Giỏ hàng', html(){
     <div class="card"><h3>🎟 Mã giảm giá (nếu có)</h3>
       <div class="form-inline"><div class="form-row" style="flex:1"><input id="cart-coupon" placeholder="VD: DAULA20" value="${localStorage.getItem('daula_coupon')||''}"></div>
       <button class="btn" data-act="cart-apply-coupon">Áp dụng</button></div>
+      ${cp ? (cp.unknown
+        ? `<div class="warn-call" style="margin-top:8px">⚠ Mã <b>${esc(cp.code)}</b> chưa thấy trong danh sách mã đang chạy — server vẫn kiểm tra lần cuối khi đặt hàng.</div>`
+        : `<div class="ok-call" style="margin-top:8px">Mã <b>${esc(cp.code)}</b> — giảm <b>${cp.percent}%</b> (−${fmtVND(cp.discount)}) · <b>còn phải trả ${fmtVND(cp.remain)}</b>${cp.expires ? ` · hiệu lực đến ${esc(cp.expires)}` : ''}</div>`) : ''}
       <p class="muted" style="margin-top:6px">Mã có hạn sử dụng + số lượt — server kiểm tra khi đặt hàng. Điểm 500 = mã giảm 10% (đổi tại mục Điểm thưởng).</p>
     </div>
     <div class="card"><h3>💳 Thanh toán</h3>
       <table class="tbl"><tbody>
         <tr><td>Tạm tính</td><td><b>${fmtVND(subtotal)}</b></td></tr>
-        <tr><td>Giảm giá (theo mã)</td><td>— tính khi đặt hàng</td></tr>
-        <tr><td>TỔNG</td><td><b class="big">${fmtVND(subtotal)}</b></td></tr>
+        ${cp && !cp.unknown ? `<tr><td>Giảm giá (mã ${esc(cp.code)} −${cp.percent}%)</td><td style="color:var(--teal)"><b>−${fmtVND(cp.discount)}</b></td></tr>
+        <tr><td><b>CÒN PHẢI TRẢ</b></td><td><b class="big" style="color:var(--teal)">${fmtVND(cp.remain)}</b></td></tr>`
+        : `<tr><td>Giảm giá (theo mã)</td><td>— tính khi đặt hàng</td></tr>
+        <tr><td>TỔNG</td><td><b class="big">${fmtVND(subtotal)}</b></td></tr>`}
       </tbody></table>
       ${current() ? `<button class="btn btn-p" style="width:100%;margin-top:8px" data-act="checkout">➡ Đặt hàng & chọn thanh toán</button>`
         : `<a class="btn btn-p" style="width:100%;margin-top:8px;text-align:center" href="#/login?next=%23%2Fcart">Đăng nhập để đặt hàng</a>`}
@@ -3716,8 +3736,14 @@ ACTIONS['cart-dec'] = (d) => { let it = cartGet(); const x = it.find(y=>y.plugin
 ACTIONS['cart-del'] = (d) => { cartSet(cartGet().filter(y=>y.pluginId!==d.id)); toast('Đã xóa khỏi giỏ.'); render(); };
 ACTIONS['cart-apply-coupon'] = () => {
   const v = (document.getElementById('cart-coupon')||{}).value || '';
-  localStorage.setItem('daula_coupon', v.trim().toUpperCase());
-  toast(v.trim() ? 'Đã lưu mã "' + v.trim().toUpperCase() + '" — áp dụng khi đặt hàng.' : 'Đã xóa mã.');
+  const code = v.trim().toUpperCase();
+  localStorage.setItem('daula_coupon', code);
+  const items2 = cartGet().map(c => ({c, p: cartPlugin(c.pluginId)})).filter(x => x.p && x.p.published);
+  const sub2 = items2.reduce((s,x)=>s + cartUnit(x.c) * (x.c.qty||1), 0);
+  const cp2 = couponApplied(sub2);
+  if(!code) toast('Đã xóa mã.');
+  else if(cp2 && !cp2.unknown) toast('Mã ' + code + ': giảm ' + cp2.percent + '% — còn phải trả ' + fmtVND(cp2.remain) + '.');
+  else toast('Đã lưu mã "' + code + '" — chưa thấy trong danh sách mã đang chạy, server kiểm tra lần cuối khi đặt hàng.');
   render();
 };
 ACTIONS['checkout'] = () => { location.hash = '#/checkout'; };
@@ -3727,6 +3753,8 @@ ROUTES['#/checkout'] = { title:'Đặt hàng', user:true, html(){
   const items = cartGet().map(c => ({c, p: cartPlugin(c.pluginId)})).filter(x => x.p && x.p.published);
   if(!items.length) return `<h1 class="pagetitle">Đặt hàng</h1><div class="warn-call">Giỏ trống. <a href="#/shop">Mua Plugin →</a></div>`;
   const subtotal = items.reduce((s,x)=>s + cartUnit(x.c) * (x.c.qty||1), 0);
+  const cp = couponApplied(subtotal);
+  const payTotal = cp && !cp.unknown ? cp.remain : subtotal;
   const u = current();
   const tierLine = items.find(x=>x.p.licensing && x.c.tierId);
   return `
@@ -3736,6 +3764,8 @@ ROUTES['#/checkout'] = { title:'Đặt hàng', user:true, html(){
     <div class="tbl-wrap"><table class="tbl"><tbody>
       ${items.map(({c})=>`<tr><td>${esc(cartLineName(c))} × ${c.qty||1}</td><td style="text-align:right">${fmtVND(cartUnit(c)*(c.qty||1))}</td></tr>`).join('')}
       <tr><td><b>Tạm tính</b></td><td style="text-align:right"><b>${fmtVND(subtotal)}</b></td></tr>
+      ${cp && !cp.unknown ? `<tr><td>Giảm giá (mã ${esc(cp.code)} −${cp.percent}%)</td><td style="text-align:right;color:var(--teal)"><b>−${fmtVND(cp.discount)}</b></td></tr>
+      <tr><td><b>Còn phải trả</b></td><td style="text-align:right"><b class="big" style="color:var(--teal)">${fmtVND(cp.remain)}</b></td></tr>` : ''}
     </tbody></table></div>
     ${tierLine ? `<div class="warn-call" style="margin-top:8px">🎫 Mốc thời hạn <b>${tierLabel(tierById(tierLine.c.tierId)||{})}</b> — license key sẽ có hạn dùng ${tierLabel(tierById(tierLine.c.tierId)||{}).toLowerCase()}${Number((tierById(tierLine.c.tierId)||{}).days)===0?' (không bao giờ hết hạn)':', tính từ ngày thanh toán được duyệt'}.</div>`:''}
     <div class="form-row" style="margin-top:10px"><label>Mã giảm giá (nếu có)</label><input id="co-coupon" placeholder="VD: DAULA20" value="${esc(localStorage.getItem('daula_coupon')||'')}"></div>
@@ -3748,8 +3778,8 @@ ROUTES['#/checkout'] = { title:'Đặt hàng', user:true, html(){
       <p class="muted" style="font-size:.82rem">Nạp thẻ đủ giá trị đơn → tiền vào ví → đơn tự thanh toán. Hỗ trợ Viettel, Mobifone, Vinaphone, Vietnamobile + 5 nhà mạng khác.</p>
       <button class="btn btn-t" style="width:100%" data-act="place-order" data-method="card">Đặt hàng — thanh toán thẻ cào</button></div>
     <div class="pkg"><h3 style="color:var(--tx)">💰 Ví tiền</h3>
-      <p class="muted" style="font-size:.82rem">Trừ trực tiếp số dư ví — hoàn tất ngay. Cần ${fmtVND(subtotal)}${u.balance < subtotal ? ' — ví đang thiếu ' + fmtVND(subtotal - u.balance) : ' — đủ!'}</p>
-      <button class="btn ${u.balance >= subtotal ? 'btn-p' : ''}" style="width:100%" ${u.balance >= subtotal ? '' : 'disabled style="opacity:.5;width:100%"'} data-act="place-order" data-method="wallet">Thanh toán bằng ví</button></div>
+      <p class="muted" style="font-size:.82rem">Trừ trực tiếp số dư ví — hoàn tất ngay. Cần ${fmtVND(payTotal)}${u.balance < payTotal ? ' — ví đang thiếu ' + fmtVND(payTotal - u.balance) : ' — đủ!'}</p>
+      <button class="btn ${u.balance >= payTotal ? 'btn-p' : ''}" style="width:100%" ${u.balance >= payTotal ? '' : 'disabled style="opacity:.5;width:100%"'} data-act="place-order" data-method="wallet">Thanh toán bằng ví</button></div>
   </div>
   <div class="grid2" style="margin-top:6px">
     <div class="card"><h3>🏦 Tài khoản nhận chuyển khoản</h3>
