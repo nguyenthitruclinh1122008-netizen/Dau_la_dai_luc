@@ -1,0 +1,2 @@
+d511fea54bb411ffe4d7691f75efbf83ab4e512a9710ec7ab1739eabb5f73f60  DauLaDaiLuc-VIP-3.16.8.jar
+7e9aefbbf93ad28fd58849900493a20e98e80466e8dcbddacc98b236b151eea0  DauLaDaiLuc-Free-3.16.6.jar
