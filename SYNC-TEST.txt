@@ -1,0 +1,1 @@
+MCP contents-write test — 08/12/2026. Nếu file này tồn tại nghĩa là GitHub MCP có quyền ghi contents (token PAT riêng đã bị thu hồi).
