@@ -196,6 +196,11 @@ function maskKey(key){
 const SHOP_KEY_RE = /^DL-[A-HJKMNPQRSTVWXYZ2-9]{4}(-[A-HJKMNPQRSTVWXYZ2-9]{4}){3}$/;
 /* key thường quà đăng ký v1: FREE-XXXX-XXXX-XXXX */
 const FREE_KEY_RE = /^FREE-[A-HJKMNPQRSTVWXYZ2-9]{4}-[A-HJKMNPQRSTVWXYZ2-9]{4}-[A-HJKMNPQRSTVWXYZ2-9]{4}$/;
+/* 08/12/2026 — FIX F1: key mint-key v2 cấp dạng 3 nhóm — VIP 'DL-<LOẠI>-XXXX-NNNN'
+   (VD DL-VIP-IZGQ-3458, DL-VIP-9F2K-8817) và FREE 'DF-XXXX-XXXX' (VD DF-A1B2-C3D9,
+   gồm cả DF-FREE-0001). KHÔNG trùng SHOP_KEY_RE (4 nhóm DL-XXXX-XXXX-XXXX-XXXX).
+   Hạn dùng của key mint nằm trong DB (license.expires) — kiểm tra tại server. */
+const MINT_KEY_RE = /^(DL-[A-Z0-9]{2,10}-[A-Z0-9]{4}-[0-9]{4}|DF-[A-Z0-9]{4}-[A-Z0-9]{4})$/;
 
 /* ---------- giải mã key ĐỊNH DẠNG CŨ (port 1:1 keys.ts) ---------- */
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -349,7 +354,7 @@ module.exports = {
   signCommand, rsaSignCommand, publicKeysB64,
   wmForLicense, buildHashes, licenseClassHashes,
   todayStr, isExpired, keyHash, maskKey,
-  SHOP_KEY_RE, FREE_KEY_RE, decodeAny, decodeDottedKey, decodeKey24, isMasterKey,
+  SHOP_KEY_RE, FREE_KEY_RE, MINT_KEY_RE, decodeAny, decodeDottedKey, decodeKey24, isMasterKey,
   checkPasswordV1, keyRateLimited, noteKeyFail, keyNoteOk,
   saleActive, effPrice, salePercent, publicKeysForTest,
 };

@@ -48,7 +48,13 @@ module.exports = async (req, res) => {
     else if(q.lic && q.f){
       const LC = require('./_lib/license-contract.js');
       const licHash = LC.keyHash(String(q.lic || ''));
-      const lic = (st.licenses || []).find(l => l.userId === me.id && (l.key === q.lic || (l.keyHash && l.keyHash === licHash)));
+      /* 08/12/2026 FIX F2: key mint-key cấp RỜI (chưa gán tài khoản — lic.userId rỗng,
+         VD DL-VIP-IZGQ-3458) trước đây bị chặn vì đòi l.userId === me.id → "License
+         không tồn tại hoặc không phải của bạn" → KHÔNG AI tải được bằng key mint.
+         Chính sách mới: key rời thì KEY CHÍNH LÀ THÔNG TIN XÁC THỰC (giống plugin
+         activate chỉ cần key) — key đúng còn hạn/hết hạn/thu hồi vẫn bị các bước
+         kiểm bên dưới chặn đúng luồng. Key ĐÃ GÁN tài khoản vẫn chỉ chủ sở hữu tải được. */
+      const lic = (st.licenses || []).find(l => (l.userId === me.id || !l.userId) && (l.key === q.lic || (l.keyHash && l.keyHash === licHash)));
       if(!lic) return C.json(res, 404, {ok:false, msg:'License không tồn tại hoặc không phải của bạn.'});
       const isVip = C.isVipKey(lic.key) || (!lic.key && lic.keyPrefix === 'DL');
       const isFree = C.isFreeKey(lic.key) || (!lic.key && lic.keyPrefix === 'FREE');

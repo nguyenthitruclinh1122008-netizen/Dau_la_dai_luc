@@ -433,6 +433,34 @@ function verifyKeyState(st, key){
       holder: maskName(licBuyer(st, lic) || 'thành viên'),
     };
   }
+  /* ---- 08/12/2026 FIX F1: nhánh KEY MINT v2 (trang mint-key) — VIP 'DL-<LOẠI>-XXXX-NNNN'
+     (VD DL-VIP-IZGQ-3458) và FREE 'DF-XXXX-XXXX' (VD DF-A1B2-C3D9 / DF-FREE-0001).
+     Trước đây rơi vào decodeAny → KEY_SAI_DINH_DANG dù key ĐÚNG trong sổ.
+     Hạn dùng nằm trong DB (license.expires) — kiểm tra như nhánh SHOP. ---- */
+  if(LC.MINT_KEY_RE.test(k)){
+    const lic = findLicRows(st, k)[0];
+    if(!lic) return {valid: false, reason: 'KEY_KHONG_TON_TAI'};
+    if(licRevoked(lic)) return {valid: false, reason: 'KEY_DA_THU_HOI'};
+    const exp = licExpiry(lic);
+    if(k.startsWith('DL-')){
+      if(exp && LC.isExpired(exp)) return {valid: false, reason: 'KEY_HET_HAN', expires_at: exp.slice(0, 10)};
+      const life = !exp || exp.slice(0, 10) === '2275-12-31';
+      return {
+        valid: true,
+        plan: 'PREMIUM',
+        expires_at: exp ? exp.slice(0, 10) : null,
+        lifetime: life,
+        holder: maskName(licBuyer(st, lic) || 'Khách VIP'),
+      };
+    }
+    return {
+      valid: true,
+      plan: 'BẢN THƯỜNG (FREE)',
+      expires_at: null,
+      lifetime: true,
+      holder: maskName(licBuyer(st, lic) || 'thành viên'),
+    };
+  }
   /* ---- nhánh KEY SHOP v2.3 (DL-XXXX-XXXX-XXXX-XXXX) — hạn nằm trong DB/licence ---- */
   if(LC.SHOP_KEY_RE.test(k)){
     const lic = findLicRows(st, k)[0];
